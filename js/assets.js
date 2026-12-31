@@ -1,0 +1,551 @@
+/**
+ * 甄嬛传：宫廷合成 — 精致工笔重彩清宫美术库
+ * 人物立绘采用高清工笔厚涂插画 (assets/img/char_*.png)；
+ * 53 件宫廷器物采用鎏金/青瓷/翡翠/漆器渐变与细描工笔质感 SVG。
+ */
+(function (root) {
+  'use strict';
+
+  const INK = '#4a261c';
+  const GOLD_STROKE = '#c98e2e';
+
+  // 通用清宫器物材质渐变（注入到每个 SVG 内部以保证独立自洽，零外部依赖）
+  const DEFS = `<defs>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b3"/><stop offset="45%" stop-color="#e5b046"/><stop offset="100%" stop-color="#996318"/>
+    </linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cf4449"/><stop offset="55%" stop-color="#941d25"/><stop offset="100%" stop-color="#5c1016"/>
+    </linearGradient>
+    <linearGradient id="gJade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dcf7ec"/><stop offset="45%" stop-color="#5db396"/><stop offset="100%" stop-color="#226651"/>
+    </linearGradient>
+    <linearGradient id="gCeladon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8f7f1"/><stop offset="55%" stop-color="#94cfc0"/><stop offset="100%" stop-color="#4e8f7f"/>
+    </linearGradient>
+    <linearGradient id="gPorcelain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffdf8"/><stop offset="60%" stop-color="#f2e4cc"/><stop offset="100%" stop-color="#c9b08e"/>
+    </linearGradient>
+    <linearGradient id="gRose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe5ea"/><stop offset="55%" stop-color="#e38fa0"/><stop offset="100%" stop-color="#a8495c"/>
+    </linearGradient>
+    <linearGradient id="gKingfisher" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#66c8e8"/><stop offset="50%" stop-color="#2575a6"/><stop offset="100%" stop-color="#133f63"/>
+    </linearGradient>
+    <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8c4e32"/><stop offset="55%" stop-color="#592a18"/><stop offset="100%" stop-color="#33150b"/>
+    </linearGradient>
+    <linearGradient id="gSilver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#d5dfe8"/><stop offset="100%" stop-color="#7c8f9e"/>
+    </linearGradient>
+    <linearGradient id="gInkStone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5c6c7a"/><stop offset="55%" stop-color="#313d4a"/><stop offset="100%" stop-color="#1a222b"/>
+    </linearGradient>
+  </defs>`;
+
+  const SHADOW = `<ellipse cx="32" cy="56" rx="18" ry="4" fill="rgba(52,24,16,0.22)"/>`;
+
+  function svgWrap(inner, vb) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb || '0 0 64 64'}" class="item-svg" aria-hidden="true">${DEFS}${inner}</svg>`;
+  }
+
+  const ITEM_SVGS = {
+    // ==================== 1. 梳妆霓裳线 (makeup 1-8) ====================
+    makeup_1: svgWrap(`${SHADOW}
+      <!-- 螺子黛：墨玉螺黛小盒 + 描金黛棒 -->
+      <ellipse cx="29" cy="43" rx="17" ry="10" fill="url(#gInkStone)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="29" cy="39" rx="15" ry="7.5" fill="#232f3b" stroke="url(#gGold)" stroke-width="1.3"/>
+      <ellipse cx="29" cy="38.5" rx="10" ry="4.5" fill="#172029"/>
+      <path d="M23 37.5 Q29 35 35 37.5" fill="none" stroke="#85a1b8" stroke-width="1.2" opacity="0.7"/>
+      <path d="M34 36 L50 18 L53 21 L37 39 Z" fill="url(#gInkStone)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M48 20 L51 23" stroke="url(#gGold)" stroke-width="2"/>
+      <circle cx="51.5" cy="19.5" r="2" fill="url(#gGold)"/>
+    `),
+    makeup_2: svgWrap(`${SHADOW}
+      <!-- 玫瑰胭脂：白瓷描金盖盒与绯红胭脂 -->
+      <ellipse cx="31" cy="44" rx="17" ry="9.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="31" cy="40" rx="14" ry="7" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.4"/>
+      <ellipse cx="28" cy="39" rx="6" ry="2.6" fill="#ff8fa3" opacity="0.55"/>
+      <ellipse cx="41" cy="23" rx="13" ry="7" transform="rotate(-18 41 23)" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.4"/>
+      <ellipse cx="41" cy="23" rx="10" ry="5" transform="rotate(-18 41 23)" fill="none" stroke="url(#gGold)" stroke-width="1"/>
+      <circle cx="41" cy="23" r="3" fill="url(#gRose)"/>
+    `),
+    makeup_3: svgWrap(`${SHADOW}
+      <!-- 粉瓷妆刷筒：粉彩缠枝莲笔筒 + 象牙细毫妆刷 -->
+      <path d="M23 26 L20 12 L25 11 L27 26 Z" fill="url(#gWood)" stroke="${INK}" stroke-width="1.2"/>
+      <ellipse cx="22.3" cy="11.5" rx="3.2" ry="4.5" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+      <path d="M30 26 L30 9 L34 9 L34 26 Z" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.2"/>
+      <ellipse cx="32" cy="9.5" rx="3" ry="4.2" fill="#fff6e6" stroke="${INK}" stroke-width="1.1"/>
+      <path d="M38 26 L42 12 L46 14 L41 26 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <ellipse cx="44" cy="12.5" rx="2.8" ry="4" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+      <path d="M19 25 L45 25 L42 52 C41 55, 23 55, 22 52 Z" fill="url(#gRose)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="25" rx="13" ry="4" fill="#ffeef2" stroke="url(#gGold)" stroke-width="1.3"/>
+      <path d="M21 34 Q32 39 43 34 M22 44 Q32 49 42 44" fill="none" stroke="url(#gGold)" stroke-width="1.4"/>
+      <circle cx="32" cy="40" r="3.5" fill="#fff5e6" stroke="url(#gGold)" stroke-width="1"/>
+      <path d="M45 31 Q51 35 48 45" fill="none" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="48" cy="46" r="2.2" fill="url(#gGold)"/>
+    `),
+    makeup_4: svgWrap(`${SHADOW}
+      <!-- 碧玉步摇：鎏金簪体 + 翡翠雕花 + 东珠流苏 -->
+      <path d="M14 51 L46 18" stroke="url(#gGold)" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M14 51 L46 18" stroke="${INK}" stroke-width="0.9" stroke-linecap="round" opacity="0.4"/>
+      <path d="M34 22 C37 13, 49 13, 50 22 C50 29, 38 30, 34 22 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="43" cy="20" r="3.5" fill="url(#gGold)"/>
+      <path d="M38 28 L35 42 M43 29 L43 46 M48 27 L51 41" stroke="url(#gGold)" stroke-width="1.3"/>
+      <circle cx="35" cy="43" r="2.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="0.9"/>
+      <circle cx="43" cy="47" r="3" fill="url(#gJade)" stroke="${INK}" stroke-width="1"/>
+      <circle cx="51" cy="42" r="2.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="0.9"/>
+    `),
+    makeup_5: svgWrap(`${SHADOW}
+      <!-- 点翠海棠钗：蓝翠羽瓣 + 赤金花蕊 + 红宝垂珠 -->
+      <path d="M12 52 L44 24" stroke="url(#gGold)" stroke-width="3.4" stroke-linecap="round"/>
+      <ellipse cx="34" cy="23" rx="8" ry="5.5" transform="rotate(-25 34 23)" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <ellipse cx="46" cy="25" rx="8" ry="5.5" transform="rotate(25 46 25)" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <ellipse cx="40" cy="15" rx="6.5" ry="6" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <circle cx="40" cy="22" r="4.2" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+      <circle cx="40" cy="22" r="1.8" fill="url(#gRed)"/>
+      <path d="M47 30 L51 46" stroke="url(#gGold)" stroke-width="1.4"/>
+      <circle cx="51" cy="47" r="3" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1"/>
+    `),
+    makeup_6: svgWrap(`${SHADOW}
+      <!-- 赤金点翠钿子：清宫妃嫔大拉翅华冠 -->
+      <path d="M9 44 C10 21, 54 21, 55 44 L50 51 L14 51 Z" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="2"/>
+      <path d="M13 44 C20 33, 44 33, 51 44" fill="none" stroke="url(#gGold)" stroke-width="2.2"/>
+      <path d="M18 30 L24 19 L32 25 L40 19 L46 30" fill="none" stroke="url(#gGold)" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="32" cy="26" r="6" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.4"/>
+      <circle cx="20" cy="33" r="4.2" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+      <circle cx="44" cy="33" r="4.2" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+      <circle cx="24" cy="46" r="2.2" fill="url(#gPorcelain)"/>
+      <circle cx="32" cy="46" r="2.6" fill="url(#gPorcelain)"/>
+      <circle cx="40" cy="46" r="2.2" fill="url(#gPorcelain)"/>
+      <path d="M13 48 L11 56 M51 48 L53 56" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+    `),
+    makeup_7: svgWrap(`${SHADOW}
+      <!-- 惊鸿舞霓裳：海棠粉锦绣广袖宫装 + 鎏金披帛 -->
+      <path d="M9 22 C18 11, 46 11, 55 22 C49 25, 46 21, 32 21 C18 21, 15 25, 9 22 Z" fill="url(#gGold)" opacity="0.88"/>
+      <path d="M22 16 L42 16 L54 34 L45 38 L48 54 L16 54 L19 38 L10 34 Z" fill="url(#gRose)" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M25 16 L32 30 L39 16" fill="url(#gPorcelain)" stroke="url(#gGold)" stroke-width="1.3"/>
+      <rect x="20" y="32" width="24" height="4.5" rx="1.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+      <path d="M24 41 Q32 47 40 41 M22 48 Q32 53 42 48" fill="none" stroke="url(#gGold)" stroke-width="1.3"/>
+      <circle cx="32" cy="34.2" r="2.8" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1"/>
+    `),
+    makeup_8: svgWrap(`${SHADOW}
+      <!-- 九尾金凤朝冠：鎏金点翠九凤衔珠皇后朝冠 -->
+      <path d="M10 46 C11 25, 53 25, 54 46 L49 53 L15 53 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M15 33 L11 16 L24 25 L32 9 L40 25 L53 16 L49 33 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M18 44 C24 36, 40 36, 46 44" fill="none" stroke="url(#gKingfisher)" stroke-width="3.2"/>
+      <circle cx="32" cy="26" r="5.5" fill="url(#gRed)" stroke="#fff3c4" stroke-width="1.3"/>
+      <circle cx="20" cy="38" r="3.6" fill="url(#gJade)" stroke="#fff3c4" stroke-width="1"/>
+      <circle cx="44" cy="38" r="3.6" fill="url(#gJade)" stroke="#fff3c4" stroke-width="1"/>
+      <circle cx="32" cy="9.5" r="2.8" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1"/>
+      <circle cx="11.5" cy="16.5" r="2.2" fill="url(#gPorcelain)"/>
+      <circle cx="52.5" cy="16.5" r="2.2" fill="url(#gPorcelain)"/>
+    `),
+
+    // ==================== 2. 御膳茶点线 (food 1-8) ====================
+    food_1: svgWrap(`${SHADOW}
+      <!-- 藕粉桂花糖糕：青瓷描金碟 + 晶莹双层桂花糕 -->
+      <ellipse cx="32" cy="45" rx="23" ry="10" fill="url(#gCeladon)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="44" rx="18" ry="7" fill="none" stroke="url(#gGold)" stroke-width="1"/>
+      <path d="M19 29 L32 23 L45 29 L45 41 L32 46 L19 41 Z" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M19 29 L32 34 L45 29" fill="#ffeec7" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M19 35 L32 40 L45 35" fill="none" stroke="#e5a93c" stroke-width="2.4"/>
+      <circle cx="28" cy="28" r="1.6" fill="#d98218"/><circle cx="34" cy="27" r="1.8" fill="#d98218"/><circle cx="32" cy="30.5" r="1.5" fill="#d98218"/>
+    `),
+    food_2: svgWrap(`${SHADOW}
+      <!-- 枣泥山药糕：梅花玉雕糕点 -->
+      <ellipse cx="32" cy="46" rx="22" ry="9.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="45" rx="17" ry="6.5" fill="none" stroke="url(#gGold)" stroke-width="1"/>
+      <g fill="#fffaf0" stroke="#c9ad8d" stroke-width="1.3">
+        <circle cx="32" cy="26" r="7.2"/><circle cx="24" cy="33" r="7.2"/><circle cx="40" cy="33" r="7.2"/>
+        <circle cx="27" cy="40" r="6.8"/><circle cx="37" cy="40" r="6.8"/>
+      </g>
+      <circle cx="32" cy="34" r="5.5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1"/>
+    `),
+    food_3: svgWrap(`${SHADOW}
+      <!-- 宫廷牛乳茶：粉彩瓷盏与醇香乳茶 -->
+      <ellipse cx="32" cy="50" rx="17" ry="5.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M17 26 L47 26 L42 49 C40 52, 24 52, 22 49 Z" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="26" rx="15" ry="5" fill="#e6c494" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M21 36 Q32 42 43 36" fill="none" stroke="url(#gRose)" stroke-width="2.2"/>
+      <circle cx="32" cy="39" r="2.6" fill="url(#gRose)"/>
+      <path d="M26 17 Q28 12 25 9 M36 17 Q38 12 35 9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+    `),
+    food_4: svgWrap(`${SHADOW}
+      <!-- 雨前龙井：哥窑青瓷三才盖碗 -->
+      <ellipse cx="32" cy="49" rx="20" ry="6.5" fill="url(#gCeladon)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M16 29 L48 29 L43 47 C41 50, 23 50, 21 47 Z" fill="url(#gCeladon)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M15 29 C18 20, 46 20, 49 29 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.4"/>
+      <ellipse cx="32" cy="29" rx="17" ry="2.2" fill="url(#gGold)"/>
+      <circle cx="32" cy="18.5" r="3.4" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+    `),
+    food_5: svgWrap(`${SHADOW}
+      <!-- 蜜汁烤鹅掌：青花盘盛焦糖油润烤鹅掌 -->
+      <ellipse cx="32" cy="44" rx="24" ry="11" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="43" rx="19" ry="8" fill="none" stroke="url(#gKingfisher)" stroke-width="1.4" stroke-dasharray="4 2"/>
+      <path d="M18 39 C16 29, 25 22, 32 28 C39 22, 48 29, 46 39 C42 46, 22 46, 18 39 Z" fill="url(#gWood)" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M22 36 C25 29, 39 29, 42 36" fill="none" stroke="#e58c42" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+      <circle cx="20" cy="43" r="3" fill="url(#gJade)"/><circle cx="44" cy="43" r="3" fill="url(#gRed)"/>
+    `),
+    food_6: svgWrap(`${SHADOW}
+      <!-- 蟹粉狮子头：翡翠瓷盅盛金黄蟹粉 -->
+      <path d="M12 34 C12 49, 20 55, 32 55 C44 55, 52 49, 52 34 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.6"/>
+      <ellipse cx="32" cy="34" rx="20" ry="6" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="25" cy="31" r="9" fill="#c96f32" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="39" cy="31" r="9" fill="#d97d3b" stroke="${INK}" stroke-width="1.3"/>
+      <ellipse cx="32" cy="25" rx="9" ry="5" fill="url(#gGold)"/>
+      <circle cx="21" cy="35" r="3.5" fill="#4aa85b"/><circle cx="43" cy="35" r="3.5" fill="#4aa85b"/>
+    `),
+    food_7: svgWrap(`${SHADOW}
+      <!-- 东阿阿胶燕窝：明黄描金龙纹炖盅 -->
+      <ellipse cx="32" cy="50" rx="19" ry="6" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M15 30 L49 30 L44 48 C42 51, 22 51, 20 48 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="30" rx="17" ry="6" fill="#fffaf0" stroke="${INK}" stroke-width="1.3"/>
+      <ellipse cx="32" cy="30" rx="13" ry="4" fill="#f5e6c8"/>
+      <circle cx="27" cy="29" r="2.6" fill="url(#gRed)"/><circle cx="36" cy="31" r="2.4" fill="url(#gRed)"/>
+      <path d="M21 40 Q32 45 43 40" fill="none" stroke="url(#gRed)" stroke-width="1.8"/>
+    `),
+    food_8: svgWrap(`${SHADOW}
+      <!-- 满汉御膳全席：九龙鎏金御膳大宝鼎 -->
+      <ellipse cx="32" cy="44" rx="25" ry="12" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6"/>
+      <ellipse cx="32" cy="42" rx="20" ry="8.5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <circle cx="21" cy="38" r="6.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="43" cy="38" r="6.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="31" r="9.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M24 22 L28 13 L32 18 L36 13 L40 22 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>
+      <circle cx="32" cy="31" r="4" fill="url(#gRed)"/>
+    `),
+
+    // ==================== 3. 御医香药线 (herb 1-7) ====================
+    herb_1: svgWrap(`${SHADOW}
+      <!-- 平安艾草 -->
+      <path d="M32 53 L32 16" stroke="#2d6e46" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M32 40 C17 40, 14 27, 25 26 C29 29, 31 35, 32 40 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.3"/>
+      <path d="M32 35 C47 35, 50 22, 39 21 C35 24, 33 30, 32 35 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.3"/>
+      <path d="M32 23 C23 17, 28 8, 32 13 C36 8, 41 17, 32 23 Z" fill="url(#gCeladon)" stroke="${INK}" stroke-width="1.3"/>
+    `),
+    herb_2: svgWrap(`${SHADOW}
+      <!-- 凝露合欢花 -->
+      <path d="M32 53 L32 33" stroke="#367a54" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M15 32 C16 14, 48 14, 49 32 C42 36, 22 36, 15 32 Z" fill="url(#gRose)" stroke="${INK}" stroke-width="1.3"/>
+      <path d="M21 29 L18 16 M27 28 L26 13 M32 28 L32 11 M37 28 L38 13 M43 29 L46 16" stroke="#fff2f5" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="26" cy="13" r="1.8" fill="url(#gGold)"/><circle cx="32" cy="11" r="2" fill="url(#gGold)"/><circle cx="38" cy="13" r="1.8" fill="url(#gGold)"/>
+    `),
+    herb_3: svgWrap(`${SHADOW}
+      <!-- 桃花舒痕胶：白玉鎏金药瓶 -->
+      <path d="M22 24 L42 24 L46 47 C46 53, 18 53, 18 47 Z" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="24" y="15" width="16" height="9" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.4"/>
+      <circle cx="32" cy="38" r="7.5" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <circle cx="32" cy="38" r="2.5" fill="#fff4d1"/>
+    `),
+    herb_4: svgWrap(`${SHADOW}
+      <!-- 安神刺绣香囊 -->
+      <path d="M28 13 C28 9, 36 9, 36 13" fill="none" stroke="url(#gGold)" stroke-width="2.4"/>
+      <path d="M24 20 L40 20 L47 41 C47 49, 17 49, 17 41 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="23" y="17" width="18" height="4.5" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="34" r="6" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M32 48 L32 57 M29 49 L27 56 M35 49 L37 56" stroke="url(#gRed)" stroke-width="1.8" stroke-linecap="round"/>
+    `),
+    herb_5: svgWrap(`${SHADOW}
+      <!-- 鹅梨帐中香 -->
+      <path d="M32 15 C42 18, 47 34, 45 45 C43 52, 21 52, 19 45 C17 34, 22 18, 32 15 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M32 15 L36 9" stroke="url(#gWood)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M36 12 C42 10, 46 14, 42 17 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.1"/>
+      <ellipse cx="29" cy="33" rx="6" ry="9" fill="#fff7d6" opacity="0.45"/>
+      <path d="M21 19 Q17 13 21 8 M45 20 Q49 14 45 9" fill="none" stroke="#fffdf5" stroke-width="1.6" stroke-linecap="round"/>
+    `),
+    herb_6: svgWrap(`${SHADOW}
+      <!-- 鎏金欢宜香炉 -->
+      <path d="M25 14 Q29 8 25 4 M38 14 Q42 8 38 4" fill="none" stroke="#fff4e0" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M16 32 C16 20, 48 20, 48 32 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M14 32 L50 32 L46 47 C44 51, 20 51, 18 47 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M21 49 L19 55 M43 49 L45 55" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="32" cy="40" r="4.5" fill="url(#gRed)" stroke="#fff3c4" stroke-width="1.1"/>
+      <circle cx="32" cy="18" r="3" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1"/>
+    `),
+    herb_7: svgWrap(`${SHADOW}
+      <!-- 九转长生仙露：翡翠金葫芦 -->
+      <rect x="27" y="9" width="10" height="7" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="32" cy="23" r="8.5" fill="url(#gJade)" stroke="${INK}" stroke-width="1.5"/>
+      <circle cx="32" cy="41" r="13.5" fill="url(#gJade)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="23" y="28.5" width="18" height="4" rx="2" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1"/>
+      <ellipse cx="27" cy="39" rx="3.5" ry="5" fill="#d9fff0" opacity="0.5"/>
+      <circle cx="48" cy="18" r="2.2" fill="#fff2ad"/><circle cx="16" cy="22" r="1.8" fill="#fff2ad"/>
+    `),
+
+    // ==================== 4. 雅艺风物线 (art 1-7) ====================
+    art_1: svgWrap(`${SHADOW}
+      <!-- 倚梅花签 -->
+      <rect x="22" y="12" width="20" height="40" rx="3" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="24" y="14" width="16" height="36" rx="1.5" fill="none" stroke="url(#gGold)" stroke-width="0.9"/>
+      <path d="M25 38 L38 24" stroke="url(#gWood)" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="34" cy="28" r="3.6" fill="url(#gRed)"/><circle cx="28" cy="35" r="3" fill="url(#gRose)"/>
+      <path d="M32 52 L32 58" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+    `),
+    art_2: svgWrap(`${SHADOW}
+      <!-- 巧手剪纸小像 -->
+      <rect x="13" y="13" width="38" height="39" rx="4" fill="url(#gPorcelain)" stroke="url(#gRed)" stroke-width="2"/>
+      <rect x="16" y="16" width="32" height="33" rx="2" fill="none" stroke="url(#gGold)" stroke-width="1"/>
+      <circle cx="32" cy="29" r="7" fill="url(#gRed)"/>
+      <path d="M21 47 C22 39, 42 39, 43 47 Z" fill="url(#gRed)"/>
+      <rect x="23" y="19" width="18" height="3.8" rx="1.8" fill="url(#gRed)"/>
+    `),
+    art_3: svgWrap(`${SHADOW}
+      <!-- 长相思古琴 -->
+      <path d="M11 43 L46 15 C50 14, 53 19, 50 23 L19 51 C14 52, 10 47, 11 43 Z" fill="url(#gWood)" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M16 44 L46 20 M18 47 L48 23" stroke="url(#gGold)" stroke-width="1.1"/>
+      <circle cx="28" cy="35" r="1.4" fill="#fff0b3"/><circle cx="36" cy="29" r="1.4" fill="#fff0b3"/>
+    `),
+    art_4: svgWrap(`${SHADOW}
+      <!-- 长相守碧玉笛 -->
+      <path d="M12 46 L48 15 L53 20 L17 51 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+      <circle cx="25" cy="40" r="1.5" fill="${INK}"/><circle cx="31" cy="35" r="1.5" fill="${INK}"/><circle cx="37" cy="30" r="1.5" fill="${INK}"/>
+      <path d="M44 25 L49 39" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="49" cy="40" r="2.8" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+    `),
+    art_5: svgWrap(`${SHADOW}
+      <!-- 倚梅祈福画卷 -->
+      <rect x="11" y="18" width="42" height="28" rx="2" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.4"/>
+      <rect x="7" y="15" width="6" height="34" rx="3" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <rect x="51" y="15" width="6" height="34" rx="3" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M18 39 C26 33, 35 30, 45 24" fill="none" stroke="url(#gWood)" stroke-width="1.8"/>
+      <circle cx="28" cy="32" r="3" fill="url(#gRed)"/><circle cx="37" cy="27" r="3" fill="url(#gRed)"/><circle cx="42" cy="32" r="2.6" fill="url(#gRose)"/>
+    `),
+    art_6: svgWrap(`${SHADOW}
+      <!-- 双凤和鸣绣屏 -->
+      <rect x="11" y="14" width="42" height="36" rx="4" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <rect x="15" y="18" width="34" height="28" rx="2" fill="url(#gCeladon)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <circle cx="26" cy="31" r="6" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1"/>
+      <circle cx="38" cy="31" r="6" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+      <path d="M18 50 L18 55 M46 50 L46 55" stroke="url(#gWood)" stroke-width="3.5" stroke-linecap="round"/>
+    `),
+    art_7: svgWrap(`${SHADOW}
+      <!-- 执掌六宫凤印 -->
+      <rect x="15" y="34" width="34" height="18" rx="3" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="19" y="38" width="26" height="10" rx="1.5" fill="url(#gRed)"/>
+      <path d="M21 34 C21 17, 43 17, 43 34 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <circle cx="32" cy="23" r="4" fill="url(#gJade)" stroke="#fff3c4" stroke-width="1"/>
+      <path d="M44 26 L53 39" stroke="url(#gRed)" stroke-width="2.6" stroke-linecap="round"/>
+    `),
+
+    // ==================== 4 大宫廷产出宝器 (1-4级) ====================
+    gen_makeup_1: svgWrap(`${SHADOW}
+      <rect x="13" y="24" width="38" height="28" rx="4" fill="url(#gRed)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="11" y="19" width="42" height="8" rx="3" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.4"/>
+      <rect x="28" y="25" width="8" height="8" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.1"/>
+      <rect x="17" y="35" width="30" height="12" rx="2" fill="none" stroke="url(#gGold)" stroke-width="1"/>
+    `),
+    gen_makeup_2: svgWrap(`${SHADOW}
+      <rect x="12" y="22" width="40" height="30" rx="5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <path d="M12 24 C12 13, 52 13, 52 24 Z" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.5"/>
+      <rect x="27" y="25" width="10" height="9" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="20" cy="39" r="3" fill="url(#gJade)"/><circle cx="44" cy="39" r="3" fill="url(#gJade)"/>
+    `),
+    gen_makeup_3: svgWrap(`${SHADOW}
+      <rect x="11" y="20" width="42" height="32" rx="5" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <rect x="15" y="24" width="34" height="10" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.1"/>
+      <rect x="15" y="37" width="34" height="11" rx="2" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.1"/>
+      <circle cx="32" cy="29" r="2.5" fill="url(#gRed)"/><circle cx="32" cy="42.5" r="2.5" fill="url(#gGold)"/>
+    `),
+    gen_makeup_4: svgWrap(`${SHADOW}
+      <rect x="10" y="18" width="44" height="34" rx="6" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="15" y="23" width="34" height="24" rx="3" fill="url(#gRed)" stroke="#fff0b3" stroke-width="1.2"/>
+      <path d="M23 18 L27 10 L32 15 L37 10 L41 18 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="35" r="6" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+    `),
+
+    gen_food_1: svgWrap(`${SHADOW}
+      <path d="M19 25 C19 11, 45 11, 45 25" fill="none" stroke="url(#gWood)" stroke-width="3"/>
+      <rect x="14" y="25" width="36" height="27" rx="5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M14 34 L50 34 M14 43 L50 43" stroke="url(#gGold)" stroke-width="2"/>
+    `),
+    gen_food_2: svgWrap(`${SHADOW}
+      <path d="M18 24 C18 10, 46 10, 46 24" fill="none" stroke="url(#gWood)" stroke-width="3.2"/>
+      <rect x="13" y="24" width="38" height="28" rx="5" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <rect x="17" y="32" width="30" height="3.5" rx="1.5" fill="url(#gGold)"/>
+      <rect x="17" y="42" width="30" height="3.5" rx="1.5" fill="url(#gGold)"/>
+    `),
+    gen_food_3: svgWrap(`${SHADOW}
+      <path d="M17 23 C17 9, 47 9, 47 23" fill="none" stroke="url(#gGold)" stroke-width="3.4"/>
+      <rect x="12" y="23" width="40" height="29" rx="6" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <circle cx="32" cy="37" r="8" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="37" r="3.5" fill="url(#gJade)"/>
+    `),
+    gen_food_4: svgWrap(`${SHADOW}
+      <rect x="11" y="22" width="42" height="30" rx="6" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M11 25 C11 13, 53 13, 53 25 Z" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.5"/>
+      <circle cx="32" cy="14" r="3.8" fill="url(#gGold)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="32" cy="38" r="6" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.1"/>
+    `),
+
+    gen_herb_1: svgWrap(`${SHADOW}
+      <path d="M16 26 L48 26 L43 50 C42 53, 22 53, 21 50 Z" fill="url(#gCeladon)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="26" rx="16" ry="4.8" fill="#e8faf4" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M36 25 L48 13" stroke="url(#gWood)" stroke-width="3.8" stroke-linecap="round"/>
+    `),
+    gen_herb_2: svgWrap(`${SHADOW}
+      <rect x="13" y="22" width="38" height="30" rx="5" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <rect x="13" y="19" width="38" height="7" rx="3" fill="url(#gCeladon)" stroke="${INK}" stroke-width="1.3"/>
+      <path d="M32 31 L32 45 M25 38 L39 38" stroke="url(#gGold)" stroke-width="3.2" stroke-linecap="round"/>
+    `),
+    gen_herb_3: svgWrap(`${SHADOW}
+      <rect x="12" y="21" width="40" height="31" rx="6" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <rect x="24" y="13" width="16" height="8" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="32" cy="37" r="8" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M32 33 L32 41 M28 37 L36 37" stroke="#226651" stroke-width="2.4" stroke-linecap="round"/>
+    `),
+    gen_herb_4: svgWrap(`${SHADOW}
+      <rect x="10" y="20" width="44" height="32" rx="6" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <path d="M10 22 L32 10 L54 22 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+      <circle cx="32" cy="36" r="8" fill="url(#gPorcelain)" stroke="url(#gGold)" stroke-width="1.3"/>
+      <circle cx="32" cy="36" r="3.8" fill="url(#gRed)"/>
+    `),
+
+    gen_art_1: svgWrap(`${SHADOW}
+      <rect x="13" y="23" width="38" height="28" rx="4" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="1.5"/>
+      <path d="M13 31 L51 31" stroke="url(#gGold)" stroke-width="2"/>
+      <circle cx="32" cy="31" r="3.8" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+    `),
+    gen_art_2: svgWrap(`${SHADOW}
+      <rect x="12" y="21" width="40" height="31" rx="5" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <rect x="18" y="27" width="28" height="19" rx="2.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M23 39 L38 30" stroke="url(#gInkStone)" stroke-width="2.6" stroke-linecap="round"/>
+    `),
+    gen_art_3: svgWrap(`${SHADOW}
+      <rect x="11" y="18" width="42" height="34" rx="5" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <rect x="16" y="23" width="13" height="11" rx="2" fill="url(#gPorcelain)"/>
+      <rect x="33" y="23" width="15" height="11" rx="2" fill="url(#gCeladon)"/>
+      <rect x="16" y="38" width="32" height="9" rx="2" fill="url(#gRose)"/>
+      <circle cx="22" cy="28" r="2.8" fill="url(#gJade)"/><circle cx="40" cy="28" r="2.8" fill="url(#gRed)"/>
+    `),
+    gen_art_4: svgWrap(`${SHADOW}
+      <rect x="10" y="18" width="44" height="34" rx="6" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <path d="M10 20 L32 9 L54 20 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+      <circle cx="32" cy="36" r="8" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="36" r="3.5" fill="url(#gJade)"/>
+    `),
+
+    // ==================== 纹银 & 翡翠佩 ====================
+    silver_1: svgWrap(`${SHADOW}
+      <path d="M18 39 C18 29, 25 25, 32 25 C39 25, 46 29, 46 39 C46 47, 18 47, 18 39 Z" fill="url(#gSilver)" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="32" cy="30" rx="8" ry="4.5" fill="#ffffff" stroke="#99acb8" stroke-width="1"/>
+    `),
+    silver_2: svgWrap(`${SHADOW}
+      <path d="M11 35 C12 24, 21 26, 25 30 L39 30 C43 26, 52 24, 53 35 C53 47, 43 50, 32 50 C21 50, 11 47, 11 35 Z" fill="url(#gSilver)" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <ellipse cx="32" cy="30" rx="11" ry="6.5" fill="#ffffff" stroke="#8fa3b3" stroke-width="1.2"/>
+      <path d="M18 40 Q32 45 46 40" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+    `),
+    silver_3: svgWrap(`${SHADOW}
+      <path d="M24 17 L40 17 L36 24 L28 24 Z" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M16 42 C16 28, 23 23, 32 23 C41 23, 48 28, 48 42 C48 51, 40 53, 32 53 C24 53, 16 51, 16 42 Z" fill="url(#gSilver)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M23 39 C26 34, 38 34, 41 39 C38 44, 26 44, 23 39 Z" fill="#8ea3b5" stroke="url(#gGold)" stroke-width="1"/>
+    `),
+    silver_4: svgWrap(`${SHADOW}
+      <rect x="12" y="25" width="40" height="27" rx="5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <path d="M12 28 C12 15, 52 15, 52 28 Z" fill="url(#gSilver)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="27" y="28" width="10" height="10" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+    `),
+
+    jade_1: svgWrap(`${SHADOW}
+      <circle cx="32" cy="34" r="14" fill="url(#gJade)" stroke="${INK}" stroke-width="1.5"/>
+      <circle cx="32" cy="34" r="4.5" fill="url(#gPorcelain)" stroke="url(#gGold)" stroke-width="1.1"/>
+      <ellipse cx="26" cy="27" rx="4" ry="2" transform="rotate(-30 26 27)" fill="#d4fff0" opacity="0.7"/>
+    `),
+    jade_2: svgWrap(`${SHADOW}
+      <circle cx="32" cy="33" r="17" fill="url(#gJade)" stroke="${INK}" stroke-width="1.6"/>
+      <circle cx="32" cy="33" r="6" fill="url(#gPorcelain)" stroke="url(#gGold)" stroke-width="1.3"/>
+      <path d="M19 36 C19 46, 32 51, 43 44" fill="none" stroke="url(#gGold)" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="25" cy="25" r="2.2" fill="#d9fff0"/>
+    `),
+    jade_3: svgWrap(`${SHADOW}
+      <circle cx="32" cy="34" r="19" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <circle cx="32" cy="34" r="7" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M23 14 L27 8 L32 12 L37 8 L41 14 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M32 53 L32 59 M28 54 L26 59 M36 54 L38 59" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+    `),
+  };
+
+  // ==================== 高清工笔古风人物立绘 (assets/img/char_*.jpg) ====================
+  const CHARACTER_IMG_MAP = {
+    zhenhuan: 'assets/img/char_zhenhuan.jpg',
+    meizhuang: 'assets/img/char_meizhuang.jpg',
+    huafei: 'assets/img/char_huafei.jpg',
+    lingrong: 'assets/img/char_lingrong.jpg',
+    jinxi: 'assets/img/char_jinxi.jpg',
+    wenshichu: 'assets/img/char_wenshichu.jpg',
+    guojunwang: 'assets/img/char_guojunwang.jpg',
+  };
+
+  function getCharacterSvg(charId) {
+    const src = CHARACTER_IMG_MAP[charId] || CHARACTER_IMG_MAP.zhenhuan;
+    return `<img src="${src}" alt="${charId}" class="char-portrait-img" draggable="false" />`;
+  }
+
+  // ==================== 典雅清宫 UI 专用图标 ====================
+  const UI_SVGS = {
+    vault: svgWrap(`
+      <ellipse cx="32" cy="57" rx="19" ry="4" fill="rgba(52,24,16,0.25)"/>
+      <rect x="11" y="21" width="42" height="33" rx="5" fill="url(#gWood)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <path d="M11 25 C11 13, 53 13, 53 25 Z" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <rect x="11" y="23" width="42" height="4" fill="url(#gGold)"/>
+      <rect x="26" y="24" width="12" height="12" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="30" r="2" fill="${INK}"/>
+    `),
+    energy_inf: svgWrap(`
+      <path d="M35 7 L16 35 L30 35 L27 57 L48 27 L34 27 Z" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M33 15 L22 32 L29 32" fill="none" stroke="#d9f7ff" stroke-width="1.8" stroke-linecap="round"/>
+    `),
+    silver_icon: ITEM_SVGS.silver_2,
+    jade_icon: ITEM_SVGS.jade_2,
+    palace_build: svgWrap(`
+      <path d="M7 31 Q32 10 57 31 L52 34 L12 34 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="15" y="34" width="34" height="21" rx="1.5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.3"/>
+      <rect x="26" y="40" width="12" height="15" rx="1.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.1"/>
+      <path d="M21 34 L21 55 M43 34 L43 55" stroke="url(#gGold)" stroke-width="1.6"/>
+    `),
+    shop_palace: svgWrap(`
+      <rect x="12" y="26" width="40" height="28" rx="3" fill="url(#gPorcelain)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <path d="M8 27 Q32 11 56 27 Z" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="32" cy="40" r="8" fill="url(#gGold)" stroke="${INK}" stroke-width="1.3"/>
+      <rect x="29.5" y="37.5" width="5" height="5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1"/>
+    `),
+    edict_scroll: svgWrap(`
+      <rect x="12" y="19" width="40" height="26" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="8" y="15" width="6.5" height="34" rx="3" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <rect x="49.5" y="15" width="6.5" height="34" rx="3" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <path d="M22 27 L42 27 M22 32.5 L42 32.5 M26 38 L38 38" stroke="#7d4312" stroke-width="1.8" stroke-linecap="round"/>
+    `),
+    trash: svgWrap(`
+      <rect x="19" y="22" width="26" height="31" rx="3" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M14 22 L50 22 M25 15 L39 15 L41 22 L23 22 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M26 29 L26 46 M32 29 L32 46 M38 29 L38 46" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+    `),
+    heart_lock: svgWrap(`
+      <path d="M23 25 C23 14, 41 14, 41 25" fill="none" stroke="${INK}" stroke-width="3.2"/>
+      <path d="M23 25 C23 14, 41 14, 41 25" fill="none" stroke="url(#gGold)" stroke-width="1.6"/>
+      <path d="M32 54 C14 43, 13 24, 24 23 C29 23, 32 27, 32 27 C32 27, 35 23, 40 23 C51 24, 50 43, 32 54 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="32" cy="36" r="2.6" fill="${INK}"/>
+      <path d="M32 38.5 L32 43.5" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+    `),
+    cloud_watermark: svgWrap(`
+      <path d="M14 38 C14 31, 22 29, 25 32 C27 24, 41 24, 43 32 C49 30, 52 38, 46 41 L18 41 C15 41, 14 40, 14 38 Z" fill="rgba(166,134,92,0.14)"/>
+    `),
+  };
+
+  function getItemSvg(chain, level) {
+    return ITEM_SVGS[`${chain}_${level}`] || ITEM_SVGS.makeup_1;
+  }
+
+  const Assets = {
+    getItemSvg,
+    getCharacterSvg,
+    UI_SVGS,
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = Assets;
+  } else {
+    root.PalaceMerge = root.PalaceMerge || {};
+    root.PalaceMerge.Assets = Assets;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);

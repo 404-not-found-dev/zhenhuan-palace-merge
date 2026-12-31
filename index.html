@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#274f48" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/img/char_zhenhuan.jpg" />
+  <title>甄嬛传：紫禁雅合 · 无限体力版</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="game-shell">
+    <!-- 紫禁城御花园工笔水彩实景画卷 -->
+    <div class="palace-scenic-bg" aria-hidden="true">
+      <img src="assets/img/bg_palace_garden.jpg" alt="" class="scenic-img" draggable="false" />
+      <div class="scenic-veil"></div>
+      <div class="scenic-gold-trim"></div>
+    </div>
+
+    <!-- 顶部紫禁宫廷状态栏 -->
+    <header class="top-hud">
+      <button class="rank-avatar-btn" id="rankAvatarBtn" type="button" title="点击查看后宫位份晋升谱">
+        <span class="rank-portrait" id="playerPortrait"></span>
+        <span class="rank-level-gem" id="rankNum">1</span>
+      </button>
+
+      <button class="hud-pill hud-energy" id="energyBadge" type="button" title="免体力无限畅玩，所有宝器零冷却！">
+        <span class="hud-icon" id="iconEnergy"></span>
+        <span class="hud-val energy-inf">∞ 免体力</span>
+      </button>
+
+      <div class="hud-pill hud-dark" id="silverPill" title="内务府纹银">
+        <span class="hud-icon" id="iconSilver"></span>
+        <span class="hud-val" id="silverVal">120</span>
+      </div>
+
+      <div class="hud-pill hud-dark" id="jadePill" title="御赐翡翠佩">
+        <span class="hud-icon" id="iconJade"></span>
+        <span class="hud-val" id="jadeVal">18</span>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-circle-btn" id="btnSound" type="button" aria-label="古筝音效" title="切换音效">乐</button>
+        <button class="icon-circle-btn" id="btnHint" type="button" aria-label="合成指引" title="指引可合成雅物">引</button>
+        <button class="icon-circle-btn" id="btnSettings" type="button" aria-label="宫廷札记" title="宫廷札记与设置">记</button>
+      </div>
+    </header>
+
+    <!-- 宫中人物御案订单区 -->
+    <section class="orders-section" aria-label="宫中人物需求">
+      <!-- 左侧：位份晋升圣旨牌 -->
+      <button class="rank-goal-card" id="rankGoalCard" type="button">
+        <div class="rank-title-tag" id="rankTitleTag">莞答应</div>
+        <div class="rank-edict-icon" id="rankEdictIcon"></div>
+        <div class="rank-progress-bar">
+          <div class="rank-progress-fill" id="rankProgressFill"></div>
+          <span class="rank-progress-text" id="rankProgressText">0/4</span>
+        </div>
+      </button>
+
+      <!-- 右侧：甄嬛传人物肖像案几订单 -->
+      <div class="orders-scroll" id="ordersContainer"></div>
+    </section>
+
+    <!-- 核心 7x9 描金漆器锦帘棋盘 -->
+    <main class="board-wrapper">
+      <div class="board-frame">
+        <div class="board-grid" id="boardGrid" role="grid" aria-label="7x9 宫廷合成棋盘"></div>
+      </div>
+    </main>
+
+    <!-- 底部鎏金回纹卷轴详情栏 -->
+    <footer class="bottom-bar">
+      <button class="side-action-btn" id="btnUpgrade" type="button" title="宫殿修缮与六宫图鉴">
+        <span class="side-btn-icon" id="iconPalace"></span>
+        <span class="side-btn-label">修缮图鉴</span>
+        <span class="badge-dot hidden" id="upgradeRedDot"></span>
+      </button>
+
+      <div class="info-card" id="infoCard">
+        <div class="info-card-main">
+          <div class="info-header-row">
+            <span class="info-title-pill" id="infoTitle">紫禁雅合 · 碎玉轩</span>
+            <button class="info-i-btn hidden" id="btnChainInfo" type="button" title="查看雅物合成谱">谱</button>
+          </div>
+          <p class="info-desc" id="infoDesc">轻点带金芒之宝器免费产出雅物，移合双物升阶，点击人物肖像可览小传。</p>
+        </div>
+        <div class="info-card-actions" id="infoActions"></div>
+      </div>
+
+      <button class="side-action-btn" id="btnShop" type="button" title="内务府宝库">
+        <span class="side-btn-icon" id="iconShop"></span>
+        <span class="side-btn-label">内务府</span>
+      </button>
+    </footer>
+
+    <!-- 拖拽浮层 / 粒子特效 / 提示气泡 -->
+    <div id="dragGhost" class="drag-ghost hidden" aria-hidden="true"></div>
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- 古风卷轴弹窗 -->
+    <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" id="modalCard">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modalTitle">宫廷札记</h2>
+          <button class="modal-close" id="modalClose" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

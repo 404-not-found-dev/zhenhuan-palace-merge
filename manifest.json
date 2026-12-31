@@ -1,0 +1,16 @@
+{
+  "name": "甄嬛传：紫禁雅合 · 无限体力版",
+  "short_name": "紫禁雅合",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d3c37",
+  "theme_color": "#274f48",
+  "icons": [
+    {
+      "src": "assets/img/char_zhenhuan.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
