@@ -284,28 +284,20 @@
           this.sfxGain.gain.value = this.sfxEnabled ? 0.85 : 0.0001;
           this.sfxGain.connect(this.masterGain);
 
-          // 典雅宫廷殿堂混响网络（双延迟柔和回声，让古筝与洞箫充满空间雅韵）
-          const d1 = this.ctx.createDelay(1.0);
-          const d2 = this.ctx.createDelay(1.0);
-          d1.delayTime.value = 0.24;
-          d2.delayTime.value = 0.37;
-          const lp = this.ctx.createBiquadFilter();
-          lp.type = 'lowpass';
-          lp.frequency.value = 2100;
+          // 轻量级单延迟大殿回声（手机零卡顿同时保留古风空间感）
+          const d1 = this.ctx.createDelay(0.6);
+          d1.delayTime.value = 0.28;
           const fb = this.ctx.createGain();
-          fb.gain.value = 0.34;
+          fb.gain.value = 0.26;
           const wet = this.ctx.createGain();
-          wet.gain.value = 0.38;
+          wet.gain.value = 0.28;
 
           this.reverbInput = this.ctx.createGain();
           this.reverbInput.gain.value = 1.0;
           this.reverbInput.connect(d1);
-          d1.connect(lp);
-          lp.connect(d2);
-          d2.connect(fb);
+          d1.connect(fb);
           fb.connect(d1);
-          lp.connect(wet);
-          d2.connect(wet);
+          d1.connect(wet);
           wet.connect(this.bgmGain);
         }
         if (this.ctx.state === 'suspended') {
@@ -332,120 +324,55 @@
 
     // ==================== 民乐乐器合成器 ====================
 
-    /** 古筝拨弦（清亮泛音起振 + 低通自然衰减 + 柔和混响） */
+    /** 古筝拨弦（轻量高效双音色合成，手机端 60fps 零卡顿） */
     _playGuzheng(freq, duration, volume, delay, toBgm) {
       const ctx = this._ensureCtx();
       if (!ctx || !freq) return;
       const now = ctx.currentTime + (delay || 0);
-      const dur = duration || 1.25;
+      const dur = Math.min(duration || 1.0, 1.1);
 
       const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
       osc1.type = 'triangle';
-      osc2.type = 'sawtooth';
       osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2.002, now); // 微失谐产生真弦共鸣
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(Math.min(5200, freq * 7), now);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.4), now + dur * 0.8);
-
-      const g1 = ctx.createGain();
-      const g2 = ctx.createGain();
-      g1.gain.value = 0.78;
-      g2.gain.value = 0.18;
 
       const env = ctx.createGain();
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(volume || 0.14, now + 0.009);
+      env.gain.linearRampToValueAtTime(volume || 0.14, now + 0.008);
       env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
-      osc1.connect(g1);
-      osc2.connect(g2);
-      g1.connect(filter);
-      g2.connect(filter);
-      filter.connect(env);
-
-      if (toBgm) {
-        env.connect(this.bgmGain);
-        if (this.reverbInput) env.connect(this.reverbInput);
-      } else {
-        env.connect(this.sfxGain);
-        if (this.reverbInput) env.connect(this.reverbInput);
-      }
+      osc1.connect(env);
+      const dest = toBgm ? this.bgmGain : this.sfxGain;
+      env.connect(dest);
+      if (toBgm && this.reverbInput) env.connect(this.reverbInput);
 
       osc1.start(now);
-      osc2.start(now);
-      osc1.stop(now + dur + 0.04);
-      osc2.stop(now + dur + 0.04);
+      osc1.stop(now + dur + 0.03);
     }
 
-    /** 洞箫 / 竹笛 / 柔弦二胡主奏（柔和起音 + 自然吟揉颤音） */
+    /** 洞箫 / 竹笛 / 柔弦二胡主奏（手机轻量版） */
     _playWindLead(freq, duration, volume, style) {
       const ctx = this._ensureCtx();
       if (!ctx || !freq) return;
       const now = ctx.currentTime;
-      const dur = duration || 0.9;
+      const dur = Math.min(duration || 0.85, 1.2);
 
       const osc = ctx.createOscillator();
-      const overtone = ctx.createOscillator();
-      if (style === 'erhu') {
-        osc.type = 'sawtooth';
-        overtone.type = 'triangle';
-      } else if (style === 'dizi') {
-        osc.type = 'sine';
-        overtone.type = 'triangle';
-      } else {
-        // 洞箫：温润空灵
-        osc.type = 'sine';
-        overtone.type = 'sine';
-      }
-
-      // 细微古风滑音入调
-      osc.frequency.setValueAtTime(freq * 0.985, now);
-      osc.frequency.exponentialRampToValueAtTime(freq, now + 0.09);
-      overtone.frequency.setValueAtTime(freq * 2, now);
-
-      // 自然吟揉颤音 (LFO 5.2Hz)
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = style === 'erhu' ? 5.6 : 4.8;
-      lfoGain.gain.setValueAtTime(0.0, now);
-      lfoGain.gain.linearRampToValueAtTime(freq * (style === 'erhu' ? 0.011 : 0.007), now + 0.28);
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc.frequency);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = style === 'erhu' ? 1450 : style === 'dizi' ? 2400 : 1200;
-
-      const gMain = ctx.createGain();
-      const gOver = ctx.createGain();
-      gMain.gain.value = 0.85;
-      gOver.gain.value = style === 'dizi' ? 0.22 : 0.14;
+      osc.type = style === 'erhu' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq * 0.988, now);
+      osc.frequency.exponentialRampToValueAtTime(freq, now + 0.08);
 
       const env = ctx.createGain();
       env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(volume || 0.11, now + 0.14);
-      env.gain.setValueAtTime((volume || 0.11) * 0.85, now + dur * 0.72);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.16);
+      env.gain.linearRampToValueAtTime(volume || 0.11, now + 0.12);
+      env.gain.setValueAtTime((volume || 0.11) * 0.82, now + dur * 0.72);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.12);
 
-      osc.connect(gMain);
-      overtone.connect(gOver);
-      gMain.connect(filter);
-      gOver.connect(filter);
-      filter.connect(env);
-
+      osc.connect(env);
       env.connect(this.bgmGain);
       if (this.reverbInput) env.connect(this.reverbInput);
 
       osc.start(now);
-      overtone.start(now);
-      lfo.start(now);
-      osc.stop(now + dur + 0.2);
-      overtone.stop(now + dur + 0.2);
-      lfo.stop(now + dur + 0.2);
+      osc.stop(now + dur + 0.15);
     }
 
     /** 玉磬 / 编钟清响 */

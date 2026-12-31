@@ -120,7 +120,7 @@
   }
 
   function getCellCenter(r, c) {
-    const cellEl = elBoardGrid.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    const cellEl = (cellNodes[r] && cellNodes[r][c]) || elBoardGrid.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
     if (!cellEl) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     const rect = cellEl.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -348,7 +348,50 @@
     lastAnimMap = {};
   }
 
+  let lastOrdersSig = '';
+  const cellNodes = Array.from({ length: Config.GRID_ROWS }, () => Array(Config.GRID_COLS).fill(null));
+  const cellSigs = Array.from({ length: Config.GRID_ROWS }, () => Array(Config.GRID_COLS).fill(''));
+  let boardInitialized = false;
+
+  function ensureBoardCells() {
+    if (boardInitialized) return;
+    boardInitialized = true;
+    elBoardGrid.innerHTML = '';
+    for (let r = 0; r < Config.GRID_ROWS; r++) {
+      for (let c = 0; c < Config.GRID_COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell' + ((r + c) % 2 === 1 ? ' alt' : '');
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.addEventListener('pointerdown', (e) => {
+          if (isVaultCell(r, c)) return;
+          const it = engine.getCell(r, c);
+          if (it) onCellPointerDown(e, r, c);
+        });
+        cell.addEventListener('click', () => {
+          if (isVaultCell(r, c)) {
+            sound.playClick();
+            openModal('vault');
+            return;
+          }
+          if (!engine.getCell(r, c)) {
+            selectedCell = null;
+            renderAll();
+          }
+        });
+        cellNodes[r][c] = cell;
+        elBoardGrid.appendChild(cell);
+      }
+    }
+  }
+
   function renderOrders(orderStatuses) {
+    const sig = orderStatuses
+      .map((st) => `${st.order.id}:${st.ready ? 1 : 0}:${st.reqStates.map((q) => q.have).join(',')}`)
+      .join('|');
+    if (sig === lastOrdersSig) return;
+    lastOrdersSig = sig;
+
     elOrdersContainer.innerHTML = '';
     for (const st of orderStatuses) {
       const { order, reqStates, ready } = st;
@@ -422,53 +465,56 @@
   }
 
   function renderBoard(state, matchedCells) {
-    elBoardGrid.innerHTML = '';
+    ensureBoardCells();
 
     for (let r = 0; r < Config.GRID_ROWS; r++) {
       for (let c = 0; c < Config.GRID_COLS; c++) {
-        const cell = document.createElement('div');
+        const cell = cellNodes[r][c];
         const isAlt = (r + c) % 2 === 1;
-        cell.className = 'cell' + (isAlt ? ' alt' : '');
-        cell.dataset.r = r;
-        cell.dataset.c = c;
 
         // 右下角紫檀百宝箱（仓库）
         if (isVaultCell(r, c)) {
-          cell.classList.add('vault-cell');
+          const vSig = `vault:${state.vault.length}/${state.vaultCapacity}`;
+          if (cellSigs[r][c] === vSig) continue;
+          cellSigs[r][c] = vSig;
+          cell.className = 'cell vault-cell' + (isAlt ? ' alt' : '');
+          cell.style.background = '';
           cell.innerHTML = `
             <div class="vault-wrap">
               ${Assets.UI_SVGS.vault}
               <span class="vault-count">${state.vault.length}/${state.vaultCapacity}</span>
             </div>
           `;
-          cell.addEventListener('click', () => {
-            sound.playClick();
-            openModal('vault');
-          });
-          elBoardGrid.appendChild(cell);
           continue;
         }
 
         const item = state.board[r][c];
-        if (!item) {
-          if (isAlt) {
-            const wm = document.createElement('div');
-            wm.className = 'cell-watermark';
-            wm.innerHTML = Assets.UI_SVGS.cloud_watermark;
-            cell.appendChild(wm);
-          }
-          cell.addEventListener('click', () => {
-            selectedCell = null;
-            renderInfoBar(engine.getState());
-            elBoardGrid.querySelectorAll('.cell.selected').forEach((el) => el.classList.remove('selected'));
-          });
-          elBoardGrid.appendChild(cell);
-          continue;
-        }
-
         const key = `${r}_${c}`;
         const isSelected = selectedCell && selectedCell.r === r && selectedCell.c === c;
         const isMatched = matchedCells.has(key);
+        const anim = lastAnimMap[key] || '';
+
+        if (!item) {
+          const eSig = 'empty';
+          if (cellSigs[r][c] === eSig) continue;
+          cellSigs[r][c] = eSig;
+          cell.className = 'cell' + (isAlt ? ' alt' : '');
+          cell.style.background = '';
+          cell.innerHTML = isAlt
+            ? `<div class="cell-watermark">${Assets.UI_SVGS.cloud_watermark}</div>`
+            : '';
+          continue;
+        }
+
+        const chgVal = typeof item.charges === 'number' ? item.charges : '';
+        const sig = `${item.uid}:${item.chain}:${item.level}:${item.lockState}:${chgVal}:${isSelected ? 1 : 0}:${isMatched ? 1 : 0}:${anim}`;
+        if (cellSigs[r][c] === sig && !anim) continue;
+        cellSigs[r][c] = sig;
+
+        cell.className = 'cell' + (isAlt ? ' alt' : '');
+        cell.style.background = '';
+        cell.innerHTML = '';
+
         if (isSelected) cell.classList.add('selected');
         if (isMatched && item.lockState === 'none') cell.classList.add('order-match');
 
@@ -496,7 +542,7 @@
           itemEl.classList.add('is-curtain');
         }
         if (item.level >= maxLvl && !chainDef.isRelic) itemEl.classList.add('is-max');
-        if (lastAnimMap[key]) itemEl.classList.add(lastAnimMap[key]);
+        if (anim) itemEl.classList.add(anim);
 
         if (item.lockState === 'curtain') {
           const rod = document.createElement('div');
@@ -545,7 +591,6 @@
           itemEl.appendChild(chg);
         }
 
-        // 零文字纯净图标：普通物品仅在左下角保留极小阶数数字圆点（不写任何文字遮挡图案！）
         if (item.lockState === 'none' && !chainDef.isGenerator && !chainDef.isRelic && !chainDef.isChest) {
           if (item.level >= 2 || item.level >= maxLvl) {
             const pip = document.createElement('span');
@@ -563,9 +608,6 @@
           chk.textContent = '✓';
           cell.appendChild(chk);
         }
-
-        cell.addEventListener('pointerdown', (e) => onCellPointerDown(e, r, c));
-        elBoardGrid.appendChild(cell);
       }
     }
 
@@ -691,7 +733,7 @@
     }
 
     e.preventDefault();
-    const cellEl = elBoardGrid.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    const cellEl = cellNodes[r][c];
     const itemEl = cellEl ? cellEl.querySelector('.board-item') : null;
 
     dragState = {
@@ -703,6 +745,9 @@
       startY: e.clientY,
       moved: false,
       sourceEl: itemEl,
+      boardRect: elBoardGrid.getBoundingClientRect(),
+      lastHoverKey: '',
+      lastHoverEl: null,
     };
 
     window.addEventListener('pointermove', onPointerMove);
@@ -710,8 +755,8 @@
     window.addEventListener('pointercancel', onPointerUp);
   }
 
-  function findCellAtPoint(x, y) {
-    const rect = elBoardGrid.getBoundingClientRect();
+  function findCellAtPoint(x, y, cachedRect) {
+    const rect = cachedRect || elBoardGrid.getBoundingClientRect();
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
     const col = Math.floor(((x - rect.left) / rect.width) * Config.GRID_COLS);
     const row = Math.floor(((y - rect.top) / rect.height) * Config.GRID_ROWS);
@@ -720,6 +765,12 @@
   }
 
   function clearDragHighlights() {
+    if (dragState && dragState.lastHoverEl) {
+      dragState.lastHoverEl.classList.remove('drag-merge-target', 'drag-relic-target', 'drag-hover-target');
+      dragState.lastHoverEl = null;
+      dragState.lastHoverKey = '';
+      return;
+    }
     elBoardGrid.querySelectorAll('.drag-merge-target, .drag-relic-target, .drag-hover-target').forEach((el) => {
       el.classList.remove('drag-merge-target', 'drag-relic-target', 'drag-hover-target');
     });
@@ -739,15 +790,20 @@
 
     if (!dragState.moved) return;
 
-    elDragGhost.style.left = e.clientX + 'px';
-    elDragGhost.style.top = e.clientY + 'px';
+    // 纯 GPU 硬件加速位移（零回流重排，手机端 60fps 丝滑跟手！）
+    elDragGhost.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -62%) scale(1.14)`;
 
-    const target = findCellAtPoint(e.clientX, e.clientY);
+    const target = findCellAtPoint(e.clientX, e.clientY, dragState.boardRect);
+    const nextKey = target ? `${target.r}_${target.c}` : '';
+    if (nextKey === dragState.lastHoverKey) return;
+
     clearDragHighlights();
+    dragState.lastHoverKey = nextKey;
 
     if (target && (target.r !== dragState.fromR || target.c !== dragState.fromC)) {
-      const targetEl = elBoardGrid.querySelector(`.cell[data-r="${target.r}"][data-c="${target.c}"]`);
+      const targetEl = cellNodes[target.r][target.c];
       if (!targetEl) return;
+      dragState.lastHoverEl = targetEl;
 
       if (isVaultCell(target.r, target.c)) {
         targetEl.classList.add('drag-hover-target');
@@ -803,7 +859,7 @@
       return;
     }
 
-    const target = findCellAtPoint(e.clientX, e.clientY);
+    const target = findCellAtPoint(e.clientX, e.clientY, ds.boardRect);
     if (target && (target.r !== ds.fromR || target.c !== ds.fromC)) {
       const res = engine.moveOrMerge(ds.fromR, ds.fromC, target.r, target.c);
       if (res.ok) {
