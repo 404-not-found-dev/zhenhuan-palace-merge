@@ -11,8 +11,8 @@
 (function (root) {
   'use strict';
 
-  const GRID_COLS = 7;
-  const GRID_ROWS = 9;
+  const GRID_COLS = 6;
+  const GRID_ROWS = 7;
   const VAULT_CELL = { row: GRID_ROWS - 1, col: GRID_COLS - 1 };
 
   const PALACE_RANKS = [

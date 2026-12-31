@@ -362,7 +362,7 @@
           return `
             <div class="order-req-slot ${rq.done ? 'done' : ''}" data-chain="${rq.chain}" title="${def ? def.name : ''} ${rq.level}阶（点击查看合成谱）">
               ${Assets.getItemSvg(rq.chain, rq.level)}
-              <span class="req-count">${def ? def.short : ''}${rq.level}</span>
+              <span class="req-count">${rq.have}/${rq.count}</span>
             </div>
           `;
         })
@@ -526,38 +526,33 @@
         }
 
         if (chainDef.isGenerator && item.lockState === 'none') {
-          const seal = document.createElement('span');
-          seal.className = 'gen-cat-seal';
-          seal.style.background = theme.pillBg;
-          seal.textContent = theme.tag;
-          itemEl.appendChild(seal);
-
           const bolt = document.createElement('span');
           bolt.className = 'gen-bolt-badge';
           bolt.textContent = '⚡';
           itemEl.appendChild(bolt);
+
+          const stars = document.createElement('span');
+          stars.className = 'gen-stars';
+          stars.textContent = '★'.repeat(item.level);
+          itemEl.appendChild(stars);
         }
 
         if (chainDef.isChest && item.lockState === 'none') {
           const chg = document.createElement('span');
           chg.className = 'chest-charge-badge';
           const left = typeof item.charges === 'number' ? item.charges : (itemDef ? itemDef.charges : 4);
-          chg.textContent = `开×${left}`;
+          chg.textContent = `×${left}`;
           itemEl.appendChild(chg);
         }
 
-        if (item.lockState === 'none' && itemDef) {
-          const tag = document.createElement('span');
-          tag.className = 'item-mini-tag';
-          tag.style.background = theme.pillBg;
-          if (chainDef.isGenerator) {
-            tag.textContent = `${itemDef.short}${'★'.repeat(item.level)}`;
-          } else if (chainDef.isRelic) {
-            tag.textContent = itemDef.short;
-          } else {
-            tag.textContent = `${itemDef.short}${item.level >= maxLvl ? '满' : item.level}`;
+        // 零文字纯净图标：普通物品仅在左下角保留极小阶数数字圆点（不写任何文字遮挡图案！）
+        if (item.lockState === 'none' && !chainDef.isGenerator && !chainDef.isRelic && !chainDef.isChest) {
+          if (item.level >= 2 || item.level >= maxLvl) {
+            const pip = document.createElement('span');
+            pip.className = 'tier-pip';
+            pip.textContent = item.level >= maxLvl ? '★' : `${item.level}`;
+            itemEl.appendChild(pip);
           }
-          itemEl.appendChild(tag);
         }
 
         cell.appendChild(itemEl);
@@ -1376,7 +1371,25 @@
     if (e.target === elModalOverlay) closeModal();
   });
 
+  // ==================== 精确 1:1 正方格自适应计算 ====================
+  function fitBoardSquare() {
+    const wrapper = elBoardGrid.parentElement && elBoardGrid.parentElement.parentElement;
+    const frame = elBoardGrid.parentElement;
+    if (!wrapper || !frame) return;
+    const availW = Math.max(180, wrapper.clientWidth - 14);
+    const availH = Math.max(180, wrapper.clientHeight - 4);
+    const padAndBorder = 12; // 4px*2 padding + 2px*2 border
+    const gapW = (Config.GRID_COLS - 1) * 2;
+    const gapH = (Config.GRID_ROWS - 1) * 2;
+    const cellSize = Math.floor(Math.min((availW - padAndBorder - gapW) / Config.GRID_COLS, (availH - padAndBorder - gapH) / Config.GRID_ROWS));
+    frame.style.width = cellSize * Config.GRID_COLS + gapW + padAndBorder + 'px';
+    frame.style.height = cellSize * Config.GRID_ROWS + gapH + padAndBorder + 'px';
+  }
+  window.addEventListener('resize', fitBoardSquare);
+
   // ==================== 启动 ====================
+  fitBoardSquare();
   renderAll();
   resetIdleTimer();
+  requestAnimationFrame(fitBoardSquare);
 })(typeof globalThis !== 'undefined' ? globalThis : window);

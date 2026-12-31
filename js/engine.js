@@ -79,7 +79,14 @@
 
     loadOrInit() {
       const saved = this.storage.load();
-      if (saved && Array.isArray(saved.board) && saved.board.length === Config.GRID_ROWS && saved.version >= 2) {
+      if (
+        saved &&
+        Array.isArray(saved.board) &&
+        saved.board.length === Config.GRID_ROWS &&
+        Array.isArray(saved.board[0]) &&
+        saved.board[0].length === Config.GRID_COLS &&
+        saved.version >= 3
+      ) {
         this.state = saved;
         if (!this.state.vault) this.state.vault = [];
         if (!this.state.vaultCapacity) this.state.vaultCapacity = Config.INITIAL_VAULT_CAPACITY;
@@ -97,23 +104,22 @@
         }
         return;
       }
-      // v1 旧存档平滑迁移到 v2（保留银玉与位份，或若无存档则全新开局）
-      if (saved && Array.isArray(saved.board) && saved.board.length === Config.GRID_ROWS) {
-        this.state = saved;
-        this.state.version = 2;
-        if (typeof this.state.comboCount !== 'number') this.state.comboCount = 0;
-        if (typeof this.state.eventCursor !== 'number') this.state.eventCursor = 0;
-        if (typeof this.state.bgmEnabled !== 'boolean') this.state.bgmEnabled = true;
-        if (typeof this.state.voiceEnabled !== 'boolean') this.state.voiceEnabled = true;
-        if (!this.state.bgmTrack) this.state.bgmTrack = 'suiyu';
-        if (!this.state.stats.chestsOpened) this.state.stats.chestsOpened = 0;
-        // 给老玩家免费赠送 1 个宝箱 + 1 支点金玉如意体验新玩法！
-        this._deliverItemToBoardOrVault(createItem('chest', 1, 'none'));
-        this._deliverItemToBoardOrVault(createItem('relic_upgrade', 1, 'none'));
-        this.save();
-        return;
-      }
+      // 从旧版 7x9 平滑迁移到全新 6x7 大正方格（保留银两、玉佩、位份、修缮与音效设置！）
+      const carry = saved && typeof saved.silver === 'number' ? saved : null;
       this.resetGame();
+      if (carry) {
+        this.state.silver = Math.max(this.state.silver, carry.silver || 120);
+        this.state.jade = Math.max(this.state.jade, carry.jade || 18);
+        this.state.rankLevel = carry.rankLevel || 1;
+        this.state.rankGoal = Config.getRankInfo(this.state.rankLevel).goal;
+        if (Array.isArray(carry.upgrades)) this.state.upgrades = carry.upgrades;
+        if (carry.discovered) this.state.discovered = { ...this.state.discovered, ...carry.discovered };
+        if (typeof carry.bgmEnabled === 'boolean') this.state.bgmEnabled = carry.bgmEnabled;
+        if (typeof carry.soundEnabled === 'boolean') this.state.soundEnabled = carry.soundEnabled;
+        if (typeof carry.voiceEnabled === 'boolean') this.state.voiceEnabled = carry.voiceEnabled;
+        if (carry.bgmTrack) this.state.bgmTrack = carry.bgmTrack;
+        this.save();
+      }
     }
 
     resetGame() {
@@ -121,39 +127,36 @@
         Array.from({ length: Config.GRID_COLS }, () => null)
       );
 
-      // 顶部 4 大基础宫廷发射宝器（妆 / 膳 / 药 / 艺），免体力零冷却！
+      // 6x7 大正方格开局布局：顶部居中 4 大特色发射器 + 迎新宝箱 & 玉如意！
+      board[0][0] = createItem('chest', 1, 'none');
       board[0][1] = createItem('gen_makeup', 1, 'none');
       board[0][2] = createItem('gen_food', 1, 'none');
-      board[0][4] = createItem('gen_herb', 1, 'none');
-      board[0][5] = createItem('gen_art', 1, 'none');
+      board[0][3] = createItem('gen_herb', 1, 'none');
+      board[0][4] = createItem('gen_art', 1, 'none');
+      board[0][5] = createItem('relic_upgrade', 1, 'none');
 
-      // 隐藏在粉金宫帘中的惊喜（第5类百花花盆 + 宝箱 + 银玉秘宝！相邻合成即揭帘）
-      board[0][0] = createItem('chest', 1, 'curtain');
-      board[0][6] = createItem('jade', 2, 'curtain');
-      board[5][6] = createItem('gen_flower', 1, 'curtain'); // 解锁第5条【御苑百花】发射器！
-      board[7][0] = createItem('relic_scissors', 1, 'curtain');
-      board[8][0] = createItem('chest', 2, 'curtain'); // 2阶朱漆大宝匣！
-      board[8][3] = createItem('silver', 3, 'curtain');
+      // 隐藏在粉金宫帘中的大惊喜（第5发射器青花御花盆 + 2阶大宝箱 + 破帘金剪 + 官银）
+      board[4][5] = createItem('gen_flower', 1, 'curtain');
+      board[5][0] = createItem('relic_scissors', 1, 'curtain');
+      board[6][0] = createItem('chest', 2, 'curtain');
+      board[6][2] = createItem('jade', 2, 'curtain');
 
-      // 开局迎新福利：1个可直接开的1阶宝箱 + 1支点金玉如意奇宝！
-      board[2][0] = createItem('chest', 1, 'none');
-      board[2][6] = createItem('relic_upgrade', 1, 'none');
+      // 棋盘中央展示高清工笔重彩雅物 + 半掀锦帘，开局 3 秒即刻畅快合成！
+      board[2][1] = createItem('makeup', 1, 'none');
+      board[3][1] = createItem('makeup', 1, 'veil');
+      board[2][2] = createItem('makeup', 2, 'none');
 
-      // 半掀锦帘格与开局可合对子（进游戏 3 秒内即可爽快合成！）
-      board[3][1] = createItem('makeup', 1, 'none');
-      board[4][1] = createItem('makeup', 1, 'veil');
-      board[3][2] = createItem('makeup', 2, 'none');
+      board[2][3] = createItem('food', 1, 'none');
+      board[3][3] = createItem('food', 1, 'veil');
+      board[2][4] = createItem('food', 2, 'none');
 
-      board[3][3] = createItem('food', 1, 'none');
-      board[4][3] = createItem('food', 1, 'veil');
-      board[3][4] = createItem('food', 2, 'none');
+      board[4][1] = createItem('herb', 1, 'none');
+      board[4][2] = createItem('herb', 2, 'none');
+      board[4][3] = createItem('herb', 1, 'veil');
 
-      board[4][5] = createItem('herb', 1, 'none');
-      board[5][5] = createItem('herb', 1, 'veil');
-
-      board[6][2] = createItem('art', 1, 'none');
-      board[6][3] = createItem('art', 1, 'none');
-      board[6][4] = createItem('silver', 2, 'none');
+      board[5][2] = createItem('art', 1, 'none');
+      board[5][3] = createItem('art', 1, 'none');
+      board[5][4] = createItem('silver', 2, 'none');
 
       const discovered = {};
       for (let r = 0; r < Config.GRID_ROWS; r++) {
@@ -167,7 +170,7 @@
 
       const rankInfo = Config.getRankInfo(1);
       this.state = {
-        version: 2,
+        version: 3,
         rankLevel: 1,
         rankProgress: 0,
         rankGoal: rankInfo.goal,

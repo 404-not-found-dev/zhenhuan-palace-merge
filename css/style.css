@@ -119,21 +119,21 @@ body {
   background: linear-gradient(90deg, transparent, var(--gold-bright), var(--gold), var(--gold-bright), transparent);
 }
 
-/* ==================== 顶部清宫鎏金 HUD ==================== */
+/* ==================== 顶部清宫鎏金 HUD（紧凑优雅，给棋盘留足空间！） ==================== */
 .top-hud {
   position: relative;
   z-index: 4;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: max(8px, env(safe-area-inset-top)) 10px 4px;
+  gap: 5px;
+  padding: max(5px, env(safe-area-inset-top)) 9px 3px;
   flex-shrink: 0;
 }
 
 .rank-avatar-btn {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 2px solid var(--gold-bright);
   background: var(--crimson-deep);
@@ -145,8 +145,8 @@ body {
   justify-content: center;
 }
 .rank-portrait {
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   overflow: hidden;
   display: block;
@@ -260,16 +260,16 @@ body {
   .icon-circle-btn { width: 25px; height: 25px; font-size: 12px; }
 }
 
-/* ==================== 宫中人物肖像御案订单区 ==================== */
+/* ==================== 宫中人物肖像御案订单区（适度收紧，放大主棋盘！） ==================== */
 .orders-section {
   position: relative;
   z-index: 3;
   display: flex;
   align-items: stretch;
-  gap: 7px;
-  padding: 4px 10px 5px;
+  gap: 6px;
+  padding: 2px 9px 4px;
   flex-shrink: 0;
-  height: 114px;
+  height: 94px;
 }
 
 /* ==================== 盛宠连击宝箱进度 & 奇遇条 ==================== */
@@ -278,10 +278,10 @@ body {
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 10px 5px;
+  gap: 6px;
+  padding: 0 9px 4px;
   flex-shrink: 0;
-  height: 26px;
+  height: 23px;
 }
 .combo-meter {
   flex: 1;
@@ -378,19 +378,19 @@ body {
 }
 .rank-title-tag {
   font-family: var(--font-serif);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #fff6de;
   background: linear-gradient(180deg, var(--crimson), var(--crimson-deep));
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: 3px;
   border: 1px solid var(--gold);
-  letter-spacing: 0.8px;
+  letter-spacing: 0.6px;
   white-space: nowrap;
 }
 .rank-edict-icon {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
 }
 .rank-edict-icon svg {
   width: 100%;
@@ -473,8 +473,8 @@ body {
 /* 精致宫廷人物肖像画框 */
 .order-char-box {
   position: relative;
-  width: 50px;
-  height: 62px;
+  width: 44px;
+  height: 54px;
   flex-shrink: 0;
   border-radius: 5px;
   border: 1.5px solid var(--gold-deep);
@@ -528,8 +528,8 @@ body {
 }
 .order-req-slot {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 6px;
   background: radial-gradient(circle, #fffdf8 0%, #ede2cb 100%);
   border: 1.2px solid #c9a675;
@@ -543,9 +543,11 @@ body {
   border-color: #2f8c5c;
   box-shadow: inset 0 0 6px rgba(47, 140, 92, 0.25);
 }
-.order-req-slot svg {
-  width: 40px;
-  height: 40px;
+.order-req-slot svg,
+.order-req-slot .item-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
 }
 .req-count {
   position: absolute;
@@ -613,21 +615,25 @@ body {
   cursor: pointer;
 }
 
-/* ==================== 核心 7x9 描金漆器棋盘 ==================== */
+/* ==================== 核心 6x7 大正方格描金漆器棋盘 ==================== */
 .board-wrapper {
   position: relative;
   z-index: 2;
   flex: 1;
   min-height: 0;
-  padding: 0 9px;
+  padding: 2px 8px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .board-frame {
-  width: 100%;
+  /* 严格维持 6:7 比例，保证每一个棋格都是端正饱满的 1:1 大正方体！ */
+  aspect-ratio: 6 / 7;
   height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
   background: linear-gradient(180deg, #6e2326 0%, #4d1619 100%);
   border: 2px solid var(--gold);
   border-radius: 10px;
@@ -638,13 +644,20 @@ body {
   display: flex;
 }
 
+@media (max-aspect-ratio: 9 / 16) {
+  .board-frame {
+    width: 100%;
+    height: auto;
+  }
+}
+
 .board-grid {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(9, minmax(0, 1fr));
-  gap: 1.5px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 2px;
   border-radius: 6px;
   overflow: hidden;
   background: #c7a982;
@@ -655,6 +668,7 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
+  aspect-ratio: 1 / 1;
   background: var(--paper);
   display: flex;
   align-items: center;
@@ -746,21 +760,66 @@ body {
   opacity: 0.2;
   transform: scale(0.84);
 }
-.board-item .item-svg {
-  width: 92%;
-  height: 92%;
-  max-width: 56px;
-  max-height: 56px;
-  margin-bottom: 5px;
+.board-item .item-svg,
+.board-item .item-img {
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
   filter: drop-shadow(0 2px 3px rgba(52, 24, 16, 0.26));
   pointer-events: none;
 }
-.board-item.is-generator .item-svg {
-  width: 86%;
-  height: 86%;
-  margin-top: 2px;
-  margin-bottom: 6px;
+.board-item.is-generator .item-svg,
+.board-item.is-generator .item-img {
+  width: 90%;
+  height: 90%;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+.board-item.is-veil .item-img {
+  opacity: 0.68;
+  filter: sepia(0.32);
+}
+.board-item.is-curtain .item-img {
+  width: 76%;
+  height: 76%;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4px rgba(255, 248, 220, 0.8));
+}
+
+/* 零文字纯视觉阶数圆点（仅 13px 精致小数字，彻底告别遮挡图案的文字标签！） */
+.tier-pip {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: rgba(58, 26, 18, 0.72);
+  color: #faeec7;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+  border: 0.8px solid rgba(242, 207, 128, 0.75);
+  pointer-events: none;
+  z-index: 5;
+}
+.board-item.is-max .tier-pip {
+  background: linear-gradient(180deg, #d99324, #872026);
+  color: #fff6c9;
+  border-color: #fff0a8;
+}
+.gen-stars {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  transform: translateX(-50%);
+  color: #ffe07d;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  z-index: 6;
 }
 
 /* 发射器左上角清晰类别印章（妆 / 膳 / 药 / 艺 / 花） */
@@ -1040,16 +1099,16 @@ body {
   75% { transform: translateX(4px); }
 }
 
-/* ==================== 底部鎏金回纹详情栏 ==================== */
+/* ==================== 底部鎏金回纹详情栏（紧凑利落） ==================== */
 .bottom-bar {
   position: relative;
   z-index: 3;
   display: flex;
   align-items: stretch;
-  gap: 7px;
-  padding: 7px 10px max(10px, env(safe-area-inset-bottom));
+  gap: 6px;
+  padding: 5px 9px max(8px, env(safe-area-inset-bottom));
   flex-shrink: 0;
-  height: 84px;
+  height: 70px;
 }
 
 .side-action-btn {
@@ -1212,16 +1271,18 @@ body {
 /* ==================== 浮层、粒子与提示 ==================== */
 .drag-ghost {
   position: fixed;
-  width: 62px;
-  height: 62px;
+  width: 68px;
+  height: 68px;
   pointer-events: none;
   z-index: 999;
   transform: translate(-50%, -62%) scale(1.16);
   filter: drop-shadow(0 10px 16px rgba(24, 12, 8, 0.45));
 }
-.drag-ghost svg {
+.drag-ghost svg,
+.drag-ghost .item-img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 .fx-layer {
@@ -1533,8 +1594,24 @@ body {
   filter: brightness(0) opacity(0.24);
 }
 .chain-node-icon {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chain-node-icon svg,
+.chain-node-icon .item-img,
+.shop-icon svg,
+.shop-icon .item-img,
+.vault-slot svg,
+.vault-slot .item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.chain-node.undiscovered .item-img {
+  filter: brightness(0) opacity(0.24);
 }
 .chain-node-lvl {
   font-family: var(--font-serif);
