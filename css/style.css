@@ -1495,3 +1495,156 @@ body {
   background: #ebf7f0;
   border-color: #5ca682;
 }
+
+/* ==================== 古风人物台词字幕卷轴条 ==================== */
+.voice-banner {
+  position: absolute;
+  top: 174px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 410px;
+  z-index: 880;
+  background: linear-gradient(90deg, rgba(64, 20, 20, 0.94), rgba(92, 26, 28, 0.95), rgba(64, 20, 20, 0.94));
+  border: 1.5px solid var(--gold-bright);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(10, 18, 16, 0.48), inset 0 0 0 1px rgba(242, 207, 128, 0.35);
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: none;
+  animation: voiceSlideIn 0.28s ease-out;
+}
+@keyframes voiceSlideIn {
+  0% { opacity: 0; transform: translate(-50%, -8px); }
+  100% { opacity: 1; transform: translate(-50%, 0); }
+}
+.voice-banner-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-bright);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #efe6d5;
+}
+.voice-banner-content {
+  flex: 1;
+  min-width: 0;
+}
+.voice-banner-speaker {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 1px;
+  margin-bottom: 1px;
+}
+.voice-banner-line {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  color: #fff8e6;
+  line-height: 1.4;
+}
+
+/* ==================== 紫禁乐坊弹窗样式 ==================== */
+.audio-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.audio-toggle-btn {
+  padding: 9px 6px;
+  border-radius: 5px;
+  border: 1.3px solid #c9a675;
+  background: #efe3ce;
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.audio-toggle-btn.on {
+  background: linear-gradient(180deg, var(--crimson), var(--crimson-deep));
+  border-color: var(--gold-bright);
+  color: #fcf1d4;
+}
+.audio-toggle-state {
+  font-size: 10px;
+  opacity: 0.88;
+}
+
+.track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.track-card {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 6px;
+  border: 1.3px solid #d4b88c;
+  background: #fffcf5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.track-card.active {
+  background: linear-gradient(180deg, #fff4d1, #f7e2a8);
+  border-color: var(--crimson);
+  box-shadow: inset 0 0 0 1px rgba(135, 32, 38, 0.25);
+}
+.track-card-title {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--crimson-deep);
+}
+.track-card-sub {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+.track-badge {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--jade-mid);
+  color: #fcf1d4;
+  flex-shrink: 0;
+}
+.track-card.active .track-badge {
+  background: var(--crimson);
+}
+
+.voice-audition-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.voice-chip {
+  padding: 6px 4px;
+  border-radius: 5px;
+  border: 1.2px solid #d4b88c;
+  background: #fffcf5;
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: center;
+}
+.voice-chip:active {
+  background: #f5e2ba;
+  transform: scale(0.95);
+}

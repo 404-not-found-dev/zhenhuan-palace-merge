@@ -9,7 +9,15 @@
 
   const engine = new PalaceGameEngine();
   const sound = new Audio.PalaceSoundManager();
-  sound.setEnabled(engine.getState().soundEnabled);
+  {
+    const initSt = engine.getState();
+    sound.configure({
+      sfxEnabled: initSt.soundEnabled,
+      bgmEnabled: initSt.bgmEnabled,
+      voiceEnabled: initSt.voiceEnabled,
+      bgmTrack: initSt.bgmTrack,
+    });
+  }
 
   // DOM 引用
   const elRankAvatarBtn = document.getElementById('rankAvatarBtn');
@@ -40,6 +48,7 @@
 
   const elDragGhost = document.getElementById('dragGhost');
   const elFxLayer = document.getElementById('fxLayer');
+  const elVoiceBanner = document.getElementById('voiceBanner');
   const elToastContainer = document.getElementById('toastContainer');
   const elModalOverlay = document.getElementById('modalOverlay');
   const elModalTitle = document.getElementById('modalTitle');
@@ -60,12 +69,42 @@
   let hintPair = null;
   let idleTimer = null;
   let lastAnimMap = {};
-  let activeModal = null; // null | 'vault' | 'shop' | 'upgrade' | 'chain' | 'rank' | 'char' | 'edict' | 'settings'
+  let activeModal = null; // null | 'vault' | 'shop' | 'upgrade' | 'chain' | 'rank' | 'char' | 'edict' | 'music' | 'settings'
   let upgradeTab = 'upgrades';
   let chainModalId = null;
   let charModalId = null;
   let edictData = null;
   let dragState = null;
+  let voiceBannerTimer = null;
+
+  // 首次点击/触屏解锁浏览器音频上下文并缓启古风配乐
+  const onFirstGesture = () => {
+    sound.unlockOnGesture();
+  };
+  document.addEventListener('pointerdown', onFirstGesture, { once: true, capture: true });
+
+  function announceVoice(charId, speakerName, line) {
+    if (!line) return;
+    const isEdict = charId === 'edict';
+    const avatarHtml = isEdict
+      ? Assets.UI_SVGS.edict_scroll
+      : Assets.getCharacterSvg(charId);
+
+    elVoiceBanner.innerHTML = `
+      <div class="voice-banner-avatar">${avatarHtml}</div>
+      <div class="voice-banner-content">
+        <div class="voice-banner-speaker">${speakerName}</div>
+        <div class="voice-banner-line">“${line}”</div>
+      </div>
+    `;
+    elVoiceBanner.classList.remove('hidden');
+    if (voiceBannerTimer) clearTimeout(voiceBannerTimer);
+    voiceBannerTimer = setTimeout(() => {
+      elVoiceBanner.classList.add('hidden');
+    }, 3800);
+
+    sound.speak(line, charId);
+  }
 
   // ==================== 气泡与粒子动效 ====================
   function showToast(msg) {
@@ -176,16 +215,19 @@
       const rect = elOrdersContainer.getBoundingClientRect();
       spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
       spawnFloatText(rect.left + rect.width / 2, rect.top + 32, `+${ev.gainedSilver}纹银  +${ev.gainedJade}玉佩`, '#ffef99');
-      showToast(`呈递妥当！获赏 ${ev.gainedSilver} 纹银、${ev.gainedJade} 玉佩`);
+      const ch = Config.CHARACTERS.find((c) => c.id === ev.order.characterId) || Config.CHARACTERS[0];
+      const line = sound.pickDeliverLine(ch.id);
+      announceVoice(ch.id, `${ch.name} · ${ch.title}`, line);
       if (ev.promotionReady) {
         showToast('圣旨已至！轻点左侧位份卷轴接旨晋封！');
       }
     } else if (ev.type === 'promotion') {
-      sound.playOrderComplete();
+      sound.playPromotionGong();
       const rect = elRankGoalCard.getBoundingClientRect();
       spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
       edictData = ev;
       openModal('edict');
+      announceVoice('edict', '御前宣旨', `奉天承运，皇帝诏曰：着即晋封为${ev.rankTitle}，特赐纹银玉佩，钦此！`);
     } else if (ev.type === 'board_full') {
       sound.playError();
       showToast('桌案满啦！合成相同雅物，或拖至右下角紫檀百宝箱收纳吧~');
@@ -219,7 +261,8 @@
     elRankNum.textContent = state.rankLevel;
     elSilverVal.textContent = state.silver;
     elJadeVal.textContent = state.jade;
-    elBtnSound.textContent = state.soundEnabled ? '乐' : '静';
+    const anyAudioOn = state.bgmEnabled || state.soundEnabled || state.voiceEnabled;
+    elBtnSound.textContent = anyAudioOn ? '乐' : '静';
 
     const canUpgrade = Config.PALACE_UPGRADES.some(
       (u) => !state.upgrades.includes(u.id) && state.silver >= u.cost
@@ -294,6 +337,7 @@
           sound.playClick();
           charModalId = charDef.id;
           openModal('char');
+          announceVoice(charDef.id, `${charDef.name} · ${charDef.title}`, charDef.quote);
         });
       }
 
@@ -699,6 +743,98 @@
   function renderModalContent() {
     const state = engine.getState();
 
+    if (activeModal === 'music') {
+      elModalTitle.textContent = '紫禁乐坊 · 古典配乐与配音';
+      const tracks = sound.getTracks();
+      const trackHtml = tracks
+        .map((tr) => {
+          const active = state.bgmTrack === tr.id;
+          return `
+            <button class="track-card ${active ? 'active' : ''}" data-track="${tr.id}" type="button">
+              <div>
+                <div class="track-card-title">${tr.name}</div>
+                <div class="track-card-sub">${tr.subtitle}</div>
+              </div>
+              <span class="track-badge">${active ? '奏乐中' : '换此曲'}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      const voiceChips = Config.CHARACTERS.map(
+        (c) => `<button class="voice-chip" data-voice="${c.id}" type="button">${c.name}</button>`
+      ).join('');
+
+      elModalBody.innerHTML = `
+        <div class="audio-toggle-grid">
+          <button class="audio-toggle-btn ${state.bgmEnabled ? 'on' : ''}" id="toggleBgm" type="button">
+            <span>古风配乐</span>
+            <span class="audio-toggle-state">${state.bgmEnabled ? '已开启' : '已静音'}</span>
+          </button>
+          <button class="audio-toggle-btn ${state.soundEnabled ? 'on' : ''}" id="toggleSfx" type="button">
+            <span>器物雅音</span>
+            <span class="audio-toggle-state">${state.soundEnabled ? '已开启' : '已静音'}</span>
+          </button>
+          <button class="audio-toggle-btn ${state.voiceEnabled ? 'on' : ''}" id="toggleVoice" type="button">
+            <span>人物配音</span>
+            <span class="audio-toggle-state">${state.voiceEnabled ? '已开启' : '已静音'}</span>
+          </button>
+        </div>
+        <div style="font-family:var(--font-serif);font-size:13px;font-weight:700;color:var(--crimson-deep);margin-top:2px;">清宫雅乐曲目（实时民乐合奏）</div>
+        <div class="track-list">${trackHtml}</div>
+        <div style="font-family:var(--font-serif);font-size:13px;font-weight:700;color:var(--crimson-deep);margin-top:2px;">人物古典配音试听</div>
+        <div class="voice-audition-grid">${voiceChips}</div>
+        <div class="settings-box">提示：手机静音键若处于开启状态，请拨回响铃模式即可聆听完整洞箫古筝配乐与人物配音。</div>
+      `;
+
+      document.getElementById('toggleBgm').addEventListener('click', () => {
+        const next = !engine.getState().bgmEnabled;
+        engine.setAudioPrefs({ bgmEnabled: next });
+        sound.configure({ bgmEnabled: next });
+        if (next) sound.startBgm();
+        renderAll();
+      });
+      document.getElementById('toggleSfx').addEventListener('click', () => {
+        const next = !engine.getState().soundEnabled;
+        engine.setAudioPrefs({ soundEnabled: next });
+        sound.configure({ sfxEnabled: next });
+        if (next) sound.playClick();
+        renderAll();
+      });
+      document.getElementById('toggleVoice').addEventListener('click', () => {
+        const next = !engine.getState().voiceEnabled;
+        engine.setAudioPrefs({ voiceEnabled: next });
+        sound.configure({ voiceEnabled: next });
+        if (next) announceVoice('zhenhuan', '甄嬛 · 碎玉轩', '人物配音已开启，愿小主玩得尽兴。');
+        renderAll();
+      });
+
+      elModalBody.querySelectorAll('button[data-track]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.track;
+          engine.setAudioPrefs({ bgmTrack: tid, bgmEnabled: true });
+          sound.configure({ bgmEnabled: true, bgmTrack: tid });
+          sound.setTrack(tid);
+          sound.playClick();
+          renderAll();
+        });
+      });
+
+      elModalBody.querySelectorAll('button[data-voice]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = Config.CHARACTERS.find((c) => c.id === btn.dataset.voice);
+          if (!ch) return;
+          if (!engine.getState().voiceEnabled) {
+            engine.setAudioPrefs({ voiceEnabled: true });
+            sound.configure({ voiceEnabled: true });
+          }
+          announceVoice(ch.id, `${ch.name} · ${ch.title}`, ch.quote);
+          renderAll();
+        });
+      });
+      return;
+    }
+
     if (activeModal === 'char') {
       const ch = Config.CHARACTERS.find((c) => c.id === charModalId) || Config.CHARACTERS[0];
       elModalTitle.textContent = `宫廷人物志 · ${ch.name}`;
@@ -708,8 +844,12 @@
           <div class="char-bio-name">${ch.name}</div>
           <div class="char-bio-sub">居所 / 司职：${ch.title}</div>
           <div class="char-bio-quote">“${ch.quote}”</div>
+          <button class="primary-btn gold-btn" id="btnReplayQuote" type="button">再听一言</button>
         </div>
       `;
+      document.getElementById('btnReplayQuote').addEventListener('click', () => {
+        announceVoice(ch.id, `${ch.name} · ${ch.title}`, ch.quote);
+      });
       return;
     }
 
@@ -982,11 +1122,9 @@
   });
 
   elBtnSound.addEventListener('click', () => {
-    const next = !engine.getState().soundEnabled;
-    engine.setSoundEnabled(next);
-    sound.setEnabled(next);
-    if (next) sound.playClick();
-    renderAll();
+    sound.unlockOnGesture();
+    sound.playClick();
+    openModal('music');
   });
 
   elBtnHint.addEventListener('click', () => {

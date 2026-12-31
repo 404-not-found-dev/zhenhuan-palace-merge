@@ -84,6 +84,9 @@
         if (!this.state.discovered) this.state.discovered = {};
         if (!this.state.upgrades) this.state.upgrades = [];
         if (!this.state.stats) this.state.stats = { merges: 0, orders: 0, spawns: 0, curtainsOpened: 0 };
+        if (typeof this.state.bgmEnabled !== 'boolean') this.state.bgmEnabled = true;
+        if (typeof this.state.voiceEnabled !== 'boolean') this.state.voiceEnabled = true;
+        if (!this.state.bgmTrack) this.state.bgmTrack = 'suiyu';
         if (!this.state.orders || this.state.orders.length === 0) {
           this.state.orders = [];
           this._fillOrders();
@@ -152,6 +155,9 @@
         upgrades: [],
         stats: { merges: 0, orders: 0, spawns: 0, curtainsOpened: 0 },
         soundEnabled: true,
+        bgmEnabled: true,
+        voiceEnabled: true,
+        bgmTrack: 'suiyu',
       };
 
       // 开局 3 组甄嬛传经典宫务订单（第一单很快即可完成！）
@@ -736,6 +742,14 @@
 
     setSoundEnabled(enabled) {
       this.state.soundEnabled = !!enabled;
+      this.save();
+    }
+
+    setAudioPrefs(prefs) {
+      if (typeof prefs.soundEnabled === 'boolean') this.state.soundEnabled = prefs.soundEnabled;
+      if (typeof prefs.bgmEnabled === 'boolean') this.state.bgmEnabled = prefs.bgmEnabled;
+      if (typeof prefs.voiceEnabled === 'boolean') this.state.voiceEnabled = prefs.voiceEnabled;
+      if (prefs.bgmTrack) this.state.bgmTrack = prefs.bgmTrack;
       this.save();
     }
 
