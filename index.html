@@ -66,6 +66,20 @@
       <div class="orders-scroll" id="ordersContainer"></div>
     </section>
 
+    <!-- 盛宠连击宝箱进度 + 后宫奇遇提示条 -->
+    <div class="palace-status-strip">
+      <div class="combo-meter" title="每连续合成 8 次自动赏赐一只【铜扣小木匣】宝箱！">
+        <span class="combo-label">盛宠连合</span>
+        <div class="combo-bar">
+          <div class="combo-bar-fill" id="comboFill"></div>
+          <span class="combo-bar-text" id="comboText">0/8 · 满赠宝箱</span>
+        </div>
+      </div>
+      <button class="event-pill" id="btnEventPill" type="button" title="每呈递 3 笔宫务触发一次《甄嬛传》后宫奇遇">
+        <span id="eventPillText">奇遇 0/3</span>
+      </button>
+    </div>
+
     <!-- 核心 7x9 描金漆器锦帘棋盘 -->
     <main class="board-wrapper">
       <div class="board-frame">

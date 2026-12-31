@@ -36,6 +36,10 @@
   const elRankProgressFill = document.getElementById('rankProgressFill');
   const elRankProgressText = document.getElementById('rankProgressText');
   const elOrdersContainer = document.getElementById('ordersContainer');
+  const elComboFill = document.getElementById('comboFill');
+  const elComboText = document.getElementById('comboText');
+  const elBtnEventPill = document.getElementById('btnEventPill');
+  const elEventPillText = document.getElementById('eventPillText');
 
   const elBoardGrid = document.getElementById('boardGrid');
   const elInfoTitle = document.getElementById('infoTitle');
@@ -178,6 +182,31 @@
     if (ev.type === 'spawn') {
       sound.playPop();
       lastAnimMap[`${ev.to.r}_${ev.to.c}`] = 'anim-pop';
+    } else if (ev.type === 'chest_loot') {
+      sound.playCoin();
+      lastAnimMap[`${ev.to.r}_${ev.to.c}`] = 'anim-pop';
+      const pt = getCellCenter(ev.to.r, ev.to.c);
+      const def = Config.getItemDef(ev.item.chain, ev.item.level);
+      spawnBurst(pt.x, pt.y, ['#ffd866', '#ff9eb8', '#63d9b5', '#fff']);
+      spawnFloatText(pt.x, pt.y - 8, `开出【${def ? def.name : '珍宝'}】!`, '#fff3a8');
+      if (ev.exhausted) {
+        sound.playOrderComplete();
+        showToast('宝箱珍品已全部收入囊中！');
+      }
+    } else if (ev.type === 'relic_used') {
+      sound.playOrderComplete();
+      lastAnimMap[`${ev.at.r}_${ev.at.c}`] = 'anim-merge';
+      if (ev.extra) lastAnimMap[`${ev.extra.r}_${ev.extra.c}`] = 'anim-pop';
+      const pt = getCellCenter(ev.at.r, ev.at.c);
+      spawnBurst(pt.x, pt.y, ['#d4a6ff', '#ffd866', '#ffffff']);
+      const msgMap = {
+        upgrade: '玉如意点金升阶!',
+        copy: '乾坤锦囊复制成功!',
+        cut_curtain: '金剪破帘开宝!',
+        split: '金剪一分为二!',
+      };
+      spawnFloatText(pt.x, pt.y - 10, msgMap[ev.action] || '奇宝显灵!', '#f2d4ff');
+      showToast(`✨ ${msgMap[ev.action] || '奇宝显灵！'}`);
     } else if (ev.type === 'merge') {
       sound.playMerge(ev.item.level);
       if (ev.unlocked || (ev.openedCurtains && ev.openedCurtains.length > 0)) {
@@ -188,6 +217,12 @@
       const def = Config.getItemDef(ev.item.chain, ev.item.level);
       spawnBurst(pt.x, pt.y);
       spawnFloatText(pt.x, pt.y - 10, `${def ? def.name : '雅物'} ${ev.item.level}阶`, '#fff4b8');
+
+      if (ev.comboReward && ev.comboReward.where !== 'none') {
+        if (ev.comboReward.at) lastAnimMap[`${ev.comboReward.at.r}_${ev.comboReward.at.c}`] = 'anim-pop';
+        sound.playOrderComplete();
+        showToast('🎁 盛宠连合达成 8 次！御赐一只【铜扣小木匣】宝箱！');
+      }
 
       if (ev.openedCurtains && ev.openedCurtains.length > 0) {
         for (const oc of ev.openedCurtains) {
@@ -218,9 +253,23 @@
       const ch = Config.CHARACTERS.find((c) => c.id === ev.order.characterId) || Config.CHARACTERS[0];
       const line = sound.pickDeliverLine(ch.id);
       announceVoice(ch.id, `${ch.name} · ${ch.title}`, line);
+      if (ev.chestDelivered && ev.chestDelivered.where !== 'none') {
+        if (ev.chestDelivered.at) lastAnimMap[`${ev.chestDelivered.at.r}_${ev.chestDelivered.at.c}`] = 'anim-pop';
+        showToast('🎁 御前急旨额外赏赐一只【宫廷宝箱】！双击开箱或合成大宝箱！');
+      }
+      if (ev.triggeredEvent) {
+        setTimeout(() => {
+          if (!activeModal && engine.getState().pendingEvent) {
+            openModal('event');
+          }
+        }, 700);
+      }
       if (ev.promotionReady) {
         showToast('圣旨已至！轻点左侧位份卷轴接旨晋封！');
       }
+    } else if (ev.type === 'event_resolved') {
+      sound.playOrderComplete();
+      showToast('✨ 奇遇抉择已生效，赏赐已送至案几/百宝箱！');
     } else if (ev.type === 'promotion') {
       sound.playPromotionGong();
       const rect = elRankGoalCard.getBoundingClientRect();
@@ -277,6 +326,20 @@
     elRankGoalCard.classList.toggle('promo-ready', ready);
     elRankTitleTag.textContent = ready ? '奉旨晋升!' : rankInfo.title;
 
+    // 盛宠连合进度条 & 后宫奇遇提示
+    const combo = state.comboCount || 0;
+    elComboFill.style.width = Math.min(100, Math.round((combo / Config.COMBO_GOAL) * 100)) + '%';
+    elComboText.textContent = `${combo}/${Config.COMBO_GOAL} · 满赠宝箱`;
+
+    const hasEvent = !!state.pendingEvent;
+    elBtnEventPill.classList.toggle('event-ready', hasEvent);
+    if (hasEvent) {
+      elEventPillText.textContent = '✨ 突发奇遇!';
+    } else {
+      const rem = state.stats.orders % Config.EVENT_EVERY_ORDERS;
+      elEventPillText.textContent = `奇遇 ${rem}/${Config.EVENT_EVERY_ORDERS}`;
+    }
+
     renderOrders(orderStatuses);
     renderBoard(state, matchedCells);
     renderInfoBar(state);
@@ -291,23 +354,24 @@
       const { order, reqStates, ready } = st;
       const charDef = Config.CHARACTERS.find((c) => c.id === order.characterId) || Config.CHARACTERS[0];
       const card = document.createElement('div');
-      card.className = 'order-card' + (ready ? ' ready' : '');
+      card.className = 'order-card' + (ready ? ' ready' : '') + (order.isRoyal ? ' is-royal' : '');
 
       const reqsHtml = reqStates
         .map((rq) => {
           const def = Config.getItemDef(rq.chain, rq.level);
           return `
-            <div class="order-req-slot ${rq.done ? 'done' : ''}" data-chain="${rq.chain}" title="${def ? def.name : ''} ${rq.level}阶（点击查看合成路线）">
+            <div class="order-req-slot ${rq.done ? 'done' : ''}" data-chain="${rq.chain}" title="${def ? def.name : ''} ${rq.level}阶（点击查看合成谱）">
               ${Assets.getItemSvg(rq.chain, rq.level)}
-              <span class="req-count">${rq.have}/${rq.count}</span>
+              <span class="req-count">${def ? def.short : ''}${rq.level}</span>
             </div>
           `;
         })
         .join('');
 
       card.innerHTML = `
+        ${order.isRoyal ? `<span class="order-royal-ribbon">急旨·掉箱</span>` : ''}
         <div class="order-top">
-          <div class="order-char-box" title="${charDef.name}·${charDef.title}">
+          <div class="order-char-box" title="${charDef.name}·${charDef.title}（点击听台词）">
             <div class="order-char-avatar">${Assets.getCharacterSvg(charDef.id)}</div>
             <span class="order-char-name">${charDef.name}</span>
           </div>
@@ -317,6 +381,7 @@
           <div class="order-rewards">
             <span class="order-reward-item"><span class="mini-svg">${Assets.UI_SVGS.silver_icon}</span>${order.rewardSilver}</span>
             <span class="order-reward-item"><span class="mini-svg">${Assets.UI_SVGS.jade_icon}</span>${order.rewardJade}</span>
+            ${order.rewardChest ? `<span class="order-reward-item" title="额外赏赐宝箱"><span class="mini-svg">${Assets.getItemSvg('chest', order.rewardChest)}</span></span>` : ''}
           </div>
           ${ready ? `<button class="deliver-btn" type="button">呈递!</button>` : ''}
         </div>
@@ -408,16 +473,29 @@
         if (isMatched && item.lockState === 'none') cell.classList.add('order-match');
 
         const chainDef = Config.CHAINS[item.chain];
+        const itemDef = Config.getItemDef(item.chain, item.level);
+        const theme = Config.getCategoryTheme(item.chain);
         const maxLvl = Config.getMaxLevel(item.chain);
         const itemEl = document.createElement('div');
         itemEl.className = 'board-item';
-        if (chainDef.isGenerator && item.lockState === 'none') itemEl.classList.add('is-generator');
+        if (chainDef.isGenerator && item.lockState === 'none') {
+          cell.classList.add('is-generator-cell');
+          itemEl.classList.add('is-generator');
+        } else if (chainDef.isChest && item.lockState === 'none') {
+          cell.classList.add('is-chest-cell');
+          itemEl.classList.add('is-chest');
+        } else if (chainDef.isRelic && item.lockState === 'none') {
+          cell.classList.add('is-relic-cell');
+          itemEl.classList.add('is-relic');
+        } else if (item.lockState === 'none' && !isMatched) {
+          cell.style.background = `linear-gradient(180deg, ${isAlt ? '#ede5d2' : '#f8f2e4'} 20%, ${theme.tileTint} 100%)`;
+        }
         if (item.lockState === 'veil') itemEl.classList.add('is-veil');
         if (item.lockState === 'curtain') {
           cell.classList.add('is-curtain-cell');
           itemEl.classList.add('is-curtain');
         }
-        if (item.level >= maxLvl) itemEl.classList.add('is-max');
+        if (item.level >= maxLvl && !chainDef.isRelic) itemEl.classList.add('is-max');
         if (lastAnimMap[key]) itemEl.classList.add(lastAnimMap[key]);
 
         if (item.lockState === 'curtain') {
@@ -448,17 +526,38 @@
         }
 
         if (chainDef.isGenerator && item.lockState === 'none') {
+          const seal = document.createElement('span');
+          seal.className = 'gen-cat-seal';
+          seal.style.background = theme.pillBg;
+          seal.textContent = theme.tag;
+          itemEl.appendChild(seal);
+
           const bolt = document.createElement('span');
           bolt.className = 'gen-bolt-badge';
           bolt.textContent = '⚡';
           itemEl.appendChild(bolt);
         }
 
-        if (item.lockState === 'none' && (chainDef.isGenerator || item.level >= 2)) {
-          const lvl = document.createElement('span');
-          lvl.className = 'lvl-badge';
-          lvl.textContent = item.level >= maxLvl ? '满' : `${item.level}`;
-          itemEl.appendChild(lvl);
+        if (chainDef.isChest && item.lockState === 'none') {
+          const chg = document.createElement('span');
+          chg.className = 'chest-charge-badge';
+          const left = typeof item.charges === 'number' ? item.charges : (itemDef ? itemDef.charges : 4);
+          chg.textContent = `开×${left}`;
+          itemEl.appendChild(chg);
+        }
+
+        if (item.lockState === 'none' && itemDef) {
+          const tag = document.createElement('span');
+          tag.className = 'item-mini-tag';
+          tag.style.background = theme.pillBg;
+          if (chainDef.isGenerator) {
+            tag.textContent = `${itemDef.short}${'★'.repeat(item.level)}`;
+          } else if (chainDef.isRelic) {
+            tag.textContent = itemDef.short;
+          } else {
+            tag.textContent = `${itemDef.short}${item.level >= maxLvl ? '满' : item.level}`;
+          }
+          itemEl.appendChild(tag);
         }
 
         cell.appendChild(itemEl);
@@ -543,6 +642,18 @@
         renderAll();
       });
       elInfoActions.appendChild(btn);
+    } else if (chainDef.isChest) {
+      const btn = document.createElement('button');
+      btn.className = 'act-btn btn-undo';
+      const left = typeof item.charges === 'number' ? item.charges : itemDef.charges;
+      btn.innerHTML = `<span>开×${left}</span><span>启匣</span>`;
+      btn.addEventListener('click', () => {
+        resetIdleTimer();
+        const res = engine.openChest(selectedCell.r, selectedCell.c);
+        if (res.ok && res.exhausted) selectedCell = null;
+        renderAll();
+      });
+      elInfoActions.appendChild(btn);
     } else if (chainDef.isCollectible) {
       const btn = document.createElement('button');
       btn.className = 'act-btn btn-collect';
@@ -614,8 +725,8 @@
   }
 
   function clearDragHighlights() {
-    elBoardGrid.querySelectorAll('.drag-merge-target, .drag-hover-target').forEach((el) => {
-      el.classList.remove('drag-merge-target', 'drag-hover-target');
+    elBoardGrid.querySelectorAll('.drag-merge-target, .drag-relic-target, .drag-hover-target').forEach((el) => {
+      el.classList.remove('drag-merge-target', 'drag-relic-target', 'drag-hover-target');
     });
   }
 
@@ -649,6 +760,26 @@
       }
 
       const dst = engine.getCell(target.r, target.c);
+      const srcChainDef = Config.CHAINS[dragState.item.chain];
+
+      if (srcChainDef && srcChainDef.isRelic && dst) {
+        if (srcChainDef.relicAction === 'scissors' && (dst.lockState !== 'none' || dst.level >= 2)) {
+          targetEl.classList.add('drag-relic-target');
+          return;
+        }
+        if (dst.lockState === 'none') {
+          const dstCh = Config.CHAINS[dst.chain];
+          if (srcChainDef.relicAction === 'upgrade' && !dstCh.isRelic && dst.level < Config.getMaxLevel(dst.chain)) {
+            targetEl.classList.add('drag-relic-target');
+            return;
+          }
+          if (srcChainDef.relicAction === 'copy' && !dstCh.isRelic && !dstCh.isGenerator) {
+            targetEl.classList.add('drag-relic-target');
+            return;
+          }
+        }
+      }
+
       if (dst && dst.lockState === 'curtain') return;
       const maxL = Config.getMaxLevel(dragState.item.chain);
       if (dst && dst.chain === dragState.item.chain && dst.level === dragState.item.level && dragState.item.level < maxL) {
@@ -706,6 +837,27 @@
       return;
     }
 
+    if (chainDef.isChest) {
+      if (wasSelected) {
+        const res = engine.openChest(r, c);
+        if (res.ok && res.exhausted) selectedCell = null;
+        renderAll();
+      } else {
+        sound.playClick();
+        showToast('再点一次开箱爆宝，或拖两个同阶宝箱合成更高级大宝箱！');
+        renderAll();
+      }
+      return;
+    }
+
+    if (chainDef.isRelic) {
+      sound.playClick();
+      const def = Config.getItemDef(item.chain, item.level);
+      showToast(def ? def.desc : '拖动该奇宝到目标棋子上即可施展神效！');
+      renderAll();
+      return;
+    }
+
     if (chainDef.isCollectible) {
       if (wasSelected) {
         engine.collectItem(r, c);
@@ -742,6 +894,47 @@
 
   function renderModalContent() {
     const state = engine.getState();
+
+    if (activeModal === 'event') {
+      const evDef = Config.PALACE_EVENTS.find((e) => e.id === state.pendingEvent);
+      if (!evDef) {
+        closeModal();
+        return;
+      }
+      const ch = Config.CHARACTERS.find((c) => c.id === evDef.charId) || Config.CHARACTERS[0];
+      elModalTitle.textContent = `后宫奇遇 · ${evDef.title}`;
+      const choicesHtml = evDef.choices
+        .map(
+          (choice, idx) => `
+          <button class="event-choice-btn" data-choice="${idx}" type="button">
+            <span class="event-choice-title">${idx === 0 ? '甲：' : '乙：'}${choice.label}</span>
+            <span class="event-choice-hint">${choice.hint}</span>
+          </button>
+        `
+        )
+        .join('');
+
+      elModalBody.innerHTML = `
+        <div class="event-card-box">
+          <div class="event-hero-row">
+            <div class="event-hero-avatar">${Assets.getCharacterSvg(ch.id)}</div>
+            <div class="event-story-text">${evDef.story}</div>
+          </div>
+          ${choicesHtml}
+        </div>
+      `;
+
+      elModalBody.querySelectorAll('button[data-choice]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const res = engine.resolveEventChoice(Number(btn.dataset.choice));
+          if (res.ok) {
+            closeModal();
+            renderAll();
+          }
+        });
+      });
+      return;
+    }
 
     if (activeModal === 'music') {
       elModalTitle.textContent = '紫禁乐坊 · 古典配乐与配音';
@@ -1019,7 +1212,7 @@
           `;
         }).join('');
       } else {
-        const displayChains = ['makeup', 'food', 'herb', 'art', 'silver', 'jade'];
+        const displayChains = ['makeup', 'food', 'herb', 'art', 'flower', 'chest', 'silver', 'jade'];
         contentHtml = displayChains
           .map((cid) => {
             const ch = Config.CHAINS[cid];
@@ -1152,6 +1345,16 @@
     } else {
       sound.playClick();
       showToast(`再呈递 ${st.rankGoal - st.rankProgress} 次宫务即可奉旨晋升新位份！`);
+    }
+  });
+
+  elBtnEventPill.addEventListener('click', () => {
+    sound.playClick();
+    if (engine.getState().pendingEvent) {
+      openModal('event');
+    } else {
+      const rem = Config.EVENT_EVERY_ORDERS - (engine.getState().stats.orders % Config.EVENT_EVERY_ORDERS);
+      showToast(`再呈递 ${rem} 笔宫务即可触发一次《甄嬛传》后宫奇遇事件！`);
     }
   });
 

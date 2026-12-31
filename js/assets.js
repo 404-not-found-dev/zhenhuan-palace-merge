@@ -41,12 +41,18 @@
     <linearGradient id="gInkStone" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#5c6c7a"/><stop offset="55%" stop-color="#313d4a"/><stop offset="100%" stop-color="#1a222b"/>
     </linearGradient>
+    <linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d4a6ff"/><stop offset="50%" stop-color="#7c42b8"/><stop offset="100%" stop-color="#421b6b"/>
+    </linearGradient>
+    <linearGradient id="gBluePorcelain" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dce8f7"/><stop offset="100%" stop-color="#85a8d9"/>
+    </linearGradient>
   </defs>`;
 
-  const SHADOW = `<ellipse cx="32" cy="56" rx="18" ry="4" fill="rgba(52,24,16,0.22)"/>`;
+  const SHADOW = `<ellipse cx="32" cy="55" rx="19" ry="3.8" fill="rgba(52,24,16,0.22)"/>`;
 
   function svgWrap(inner, vb) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb || '0 0 64 64'}" class="item-svg" aria-hidden="true">${DEFS}${inner}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb || '5 5 54 54'}" class="item-svg" aria-hidden="true">${DEFS}${inner}</svg>`;
   }
 
   const ITEM_SVGS = {
@@ -462,6 +468,175 @@
       <circle cx="32" cy="34" r="7" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
       <path d="M23 14 L27 8 L32 12 L37 8 L41 14 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
       <path d="M32 53 L32 59 M28 54 L26 59 M36 54 L38 59" stroke="url(#gRed)" stroke-width="2" stroke-linecap="round"/>
+    `),
+
+    // ==================== 5. 御苑百花线 (flower 1-6) ====================
+    flower_1: svgWrap(`${SHADOW}
+      <!-- 含苞花蕾 -->
+      <path d="M32 52 L32 32" stroke="#367a4d" stroke-width="3" stroke-linecap="round"/>
+      <path d="M32 45 C22 44, 18 37, 25 35 C28 38, 30 42, 32 45 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M32 42 C42 41, 46 34, 39 32 C36 35, 34 39, 32 42 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M24 28 C24 15, 32 11, 32 11 C32 11, 40 15, 40 28 C40 34, 24 34, 24 28 Z" fill="url(#gRose)" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M26 28 C28 21, 36 21, 38 28" fill="none" stroke="#fff0f4" stroke-width="1.6"/>
+    `),
+    flower_2: svgWrap(`${SHADOW}
+      <!-- 素雅白玉兰 -->
+      <path d="M18 52 Q28 42 33 28" fill="none" stroke="url(#gWood)" stroke-width="3.2" stroke-linecap="round"/>
+      <ellipse cx="26" cy="27" rx="7" ry="12" transform="rotate(-28 26 27)" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.3"/>
+      <ellipse cx="40" cy="27" rx="7" ry="12" transform="rotate(28 40 27)" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.3"/>
+      <ellipse cx="33" cy="22" rx="7.5" ry="13" fill="#ffffff" stroke="${INK}" stroke-width="1.4"/>
+      <circle cx="33" cy="26" r="3" fill="url(#gGold)"/>
+    `),
+    flower_3: svgWrap(`${SHADOW}
+      <!-- 碎玉垂丝海棠 -->
+      <path d="M13 22 Q32 15 51 24" fill="none" stroke="url(#gWood)" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M24 20 L24 33 M40 20 L40 35" stroke="#5a8f63" stroke-width="1.8"/>
+      <g transform="translate(24,38)">
+        <circle cx="0" cy="-6" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="-6" cy="1" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="6" cy="1" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="0" cy="5" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="0" cy="0" r="3.2" fill="url(#gGold)"/>
+      </g>
+      <g transform="translate(41,41) scale(0.85)">
+        <circle cx="0" cy="-6" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="-6" cy="1" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="6" cy="1" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="0" cy="0" r="3.2" fill="url(#gGold)"/>
+      </g>
+    `),
+    flower_4: svgWrap(`${SHADOW}
+      <!-- 傲雪朱砂红梅 -->
+      <path d="M12 49 Q28 36 51 16" fill="none" stroke="url(#gWood)" stroke-width="3.6" stroke-linecap="round"/>
+      <g transform="translate(26,35)">
+        <circle cx="0" cy="-7" r="6.2" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="-7" cy="0" r="6.2" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="7" cy="0" r="6.2" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="-4" cy="6" r="6" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="4" cy="6" r="6" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="0" cy="1" r="3.4" fill="url(#gGold)"/>
+      </g>
+      <g transform="translate(42,23) scale(0.82)">
+        <circle cx="0" cy="-7" r="6.2" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="-7" cy="0" r="6.2" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="7" cy="0" r="6.2" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="0" cy="5" r="6" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+        <circle cx="0" cy="0" r="3.2" fill="url(#gGold)"/>
+      </g>
+      <circle cx="18" cy="24" r="2.2" fill="#fff"/><circle cx="48" cy="39" r="2" fill="#fff"/>
+    `),
+    flower_5: svgWrap(`${SHADOW}
+      <!-- 国色天香牡丹 -->
+      <path d="M14 45 C18 35, 28 40, 32 48 C36 40, 46 35, 50 45 C42 52, 22 52, 14 45 Z" fill="url(#gJade)" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="22" cy="30" r="10" fill="url(#gPurple)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="42" cy="30" r="10" fill="url(#gPurple)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="21" r="11" fill="url(#gRose)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="34" r="11" fill="url(#gRose)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="29" r="8.5" fill="#ffb8cb" stroke="url(#gGold)" stroke-width="1.2"/>
+      <circle cx="32" cy="29" r="4.2" fill="url(#gGold)"/>
+    `),
+    flower_6: svgWrap(`${SHADOW}
+      <!-- 掐丝珐琅百花宝瓶 -->
+      <path d="M22 33 L42 33 L46 47 C46 53, 18 53, 18 47 Z" fill="url(#gKingfisher)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <rect x="25" y="26" width="14" height="8" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M20 42 Q32 47 44 42" fill="none" stroke="url(#gGold)" stroke-width="1.6"/>
+      <circle cx="22" cy="21" r="7.5" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="42" cy="21" r="7.5" fill="url(#gPurple)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="32" cy="15" r="8.5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.2"/>
+      <circle cx="32" cy="15" r="3" fill="url(#gGold)"/>
+      <circle cx="22" cy="21" r="2.2" fill="url(#gGold)"/>
+      <circle cx="42" cy="21" r="2.2" fill="url(#gGold)"/>
+    `),
+
+    // ==================== 第5大发射器：青花御花盆 (gen_flower 1-4) ====================
+    gen_flower_1: svgWrap(`${SHADOW}
+      <path d="M16 32 L48 32 L43 52 C42 54, 22 54, 21 52 Z" fill="url(#gBluePorcelain)" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M19 40 Q32 46 45 40" fill="none" stroke="#2c63a6" stroke-width="2.2"/>
+      <ellipse cx="32" cy="32" rx="16" ry="4.5" fill="#7a4c32" stroke="${INK}" stroke-width="1.3"/>
+      <path d="M32 30 L32 16" stroke="#2f8552" stroke-width="2.6"/>
+      <circle cx="32" cy="16" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="16" r="2" fill="url(#gGold)"/>
+    `),
+    gen_flower_2: svgWrap(`${SHADOW}
+      <path d="M14 30 L50 30 L45 52 C44 54, 20 54, 19 52 Z" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.6"/>
+      <rect x="12" y="27" width="40" height="5.5" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="24" cy="21" r="6.5" fill="url(#gPorcelain)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="40" cy="21" r="6.5" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="32" cy="16" r="7" fill="url(#gRose)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="16" r="2.5" fill="url(#gGold)"/>
+    `),
+    gen_flower_3: svgWrap(`${SHADOW}
+      <rect x="12" y="28" width="40" height="24" rx="4" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <circle cx="23" cy="22" r="7" fill="url(#gPurple)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="41" cy="22" r="7" fill="url(#gRed)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="17" r="8" fill="url(#gRose)" stroke="url(#gGold)" stroke-width="1.3"/>
+      <circle cx="32" cy="40" r="5" fill="url(#gGold)"/>
+    `),
+    gen_flower_4: svgWrap(`${SHADOW}
+      <rect x="10" y="23" width="44" height="29" rx="5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M9 24 L32 10 L55 24 Z" fill="url(#gPurple)" stroke="url(#gGold)" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="23" cy="37" r="6" fill="url(#gRose)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="41" cy="37" r="6" fill="url(#gRed)" stroke="${INK}" stroke-width="1.1"/>
+      <circle cx="32" cy="33" r="7" fill="url(#gPorcelain)" stroke="url(#gGold)" stroke-width="1.2"/>
+    `),
+
+    // ==================== 6. 皇家御赐宝箱 (chest 1-3) ====================
+    chest_1: svgWrap(`${SHADOW}
+      <!-- 1阶：铜扣小木匣 -->
+      <rect x="12" y="24" width="40" height="28" rx="4" fill="url(#gWood)" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M11 26 C11 16, 53 16, 53 26 Z" fill="#a8643a" stroke="${INK}" stroke-width="1.6"/>
+      <rect x="11" y="24" width="42" height="4.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1"/>
+      <rect x="27" y="24" width="10" height="11" rx="2" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2"/>
+      <circle cx="32" cy="30" r="2" fill="${INK}"/>
+    `),
+    chest_2: svgWrap(`${SHADOW}
+      <!-- 2阶：描金朱漆宝匣 -->
+      <circle cx="32" cy="32" r="24" fill="rgba(245,204,102,0.28)"/>
+      <rect x="11" y="23" width="42" height="29" rx="5" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="2"/>
+      <path d="M10 26 C10 13, 54 13, 54 26 Z" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="2"/>
+      <rect x="10" y="24" width="44" height="5" fill="url(#gGold)"/>
+      <rect x="26" y="23" width="12" height="13" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="32" cy="29.5" r="2.6" fill="url(#gJade)"/>
+      <circle cx="17" cy="18" r="2" fill="#fff6cc"/><circle cx="47" cy="18" r="2" fill="#fff6cc"/>
+    `),
+    chest_3: svgWrap(`${SHADOW}
+      <!-- 满阶：紫禁九龙御宝箱 -->
+      <circle cx="32" cy="32" r="26" fill="rgba(255,217,102,0.42)"/>
+      <rect x="9" y="23" width="46" height="30" rx="5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.8"/>
+      <path d="M9 26 C9 12, 55 12, 55 26 Z" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="2.2"/>
+      <rect x="14" y="30" width="36" height="18" rx="3" fill="url(#gRed)" stroke="#fff0b3" stroke-width="1.2"/>
+      <path d="M22 15 L27 8 L32 13 L37 8 L42 15 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="26" y="24" width="12" height="13" rx="2.5" fill="url(#gGold)" stroke="${INK}" stroke-width="1.3"/>
+      <circle cx="32" cy="30.5" r="3" fill="url(#gJade)" stroke="#fff"/>
+    `),
+
+    // ==================== 7. 3大清宫奇宝神物 (relics) ====================
+    relic_upgrade_1: svgWrap(`${SHADOW}
+      <!-- 点金玉如意：碧玉如意 + 金星光芒 -->
+      <circle cx="32" cy="32" r="23" fill="rgba(242,207,128,0.32)"/>
+      <path d="M14 48 C18 39, 28 34, 38 25" fill="none" stroke="url(#gJade)" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M14 48 C18 39, 28 34, 38 25" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+      <path d="M31 19 C32 10, 48 10, 50 19 C51 27, 41 31, 35 28 C30 26, 30 22, 31 19 Z" fill="url(#gJade)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <circle cx="41" cy="19" r="3.5" fill="url(#gGold)"/>
+      <path d="M17 16 L19 21 L24 23 L19 25 L17 30 L15 25 L10 23 L15 21 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="0.9"/>
+      <path d="M47 36 L48.5 40 L52.5 41.5 L48.5 43 L47 47 L45.5 43 L41.5 41.5 L45.5 40 Z" fill="url(#gGold)"/>
+    `),
+    relic_copy_1: svgWrap(`${SHADOW}
+      <!-- 乾坤复制锦囊：紫金织锦双影宝袋 -->
+      <circle cx="32" cy="32" r="23" fill="rgba(165,112,224,0.28)"/>
+      <path d="M24 14 L40 14 L36 22 L28 22 Z" fill="url(#gGold)" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M15 41 C15 26, 22 21, 32 21 C42 21, 49 26, 49 41 C49 51, 41 53, 32 53 C23 53, 15 51, 15 41 Z" fill="url(#gPurple)" stroke="url(#gGold)" stroke-width="1.8"/>
+      <circle cx="28" cy="38" r="6" fill="none" stroke="url(#gGold)" stroke-width="2"/>
+      <circle cx="36" cy="38" r="6" fill="none" stroke="#fff2bf" stroke-width="2"/>
+    `),
+    relic_scissors_1: svgWrap(`${SHADOW}
+      <!-- 破帘金剪：鎏金雕凤宫廷剪刀 -->
+      <circle cx="32" cy="32" r="22" fill="rgba(242,207,128,0.28)"/>
+      <path d="M23 36 L48 13 L45 25 L26 39 Z" fill="url(#gSilver)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M39 36 L16 13 L19 25 L36 39 Z" fill="url(#gSilver)" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>
+      <circle cx="21" cy="45" r="7.5" fill="none" stroke="url(#gGold)" stroke-width="4"/>
+      <circle cx="43" cy="45" r="7.5" fill="none" stroke="url(#gGold)" stroke-width="4"/>
+      <circle cx="32" cy="32" r="3.2" fill="url(#gRed)" stroke="url(#gGold)" stroke-width="1.2"/>
     `),
   };
 

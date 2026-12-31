@@ -1,9 +1,11 @@
 /**
- * 甄嬛传：宫廷合成 · 无限体力版 — 纯无头核心引擎 (ZERO DOM)
- * 支持：
- *  - 免体力/零冷却宝器产出
- *  - 经典 7x9 棋盘：普通格 + 粉色半掀锦帘格(合成解封) + 宫廷封锁锦帘(相邻合成自动揭帘！)
- *  - 甄嬛传后宫位份晋升体系 + 宫务订单 + 紫檀百宝箱收纳 + 内务府宝库 + 宫殿修缮
+ * 甄嬛传：紫禁雅合 · 无限体力版 — 核心游戏引擎 (v2 丰富玩法版 · ZERO DOM)
+ * 新增：
+ *  - 可合成连点开启的【宫廷宝箱】(chest Lv.1~3, 带剩余次数 charges)
+ *  - 3 大宫廷奇宝交互（点金玉如意升阶 / 乾坤锦囊复制 / 破帘金剪剪帘或拆分）
+ *  - 【盛宠连击】满 8 次自动赏赐免费宝箱
+ *  - 【御前急旨】订单必掉宝箱
+ *  - 【《甄嬛传》后宫奇遇】每完成 3 笔宫务触发一次二选一剧情事件
  */
 (function (root) {
   'use strict';
@@ -30,19 +32,19 @@
     return r === Config.VAULT_CELL.row && c === Config.VAULT_CELL.col;
   }
 
-  /**
-   * lockState:
-   *  - 'none': 完全开放可拖动
-   *  - 'veil': 半掀粉金锦帘（可看清物品，拖相同物品过来合成即可解封！）
-   *  - 'curtain': 紧闭宫廷锦帘（在相邻格子完成一次合成，自动掀开变为可用/半掀！）
-   */
   function createItem(chain, level, lockState) {
-    return {
+    const it = {
       uid: makeUid(),
       chain,
       level,
       lockState: lockState || 'none',
     };
+    const chainDef = Config.CHAINS[chain];
+    if (chainDef && chainDef.isChest) {
+      const def = Config.getItemDef(chain, level);
+      it.charges = def && def.charges ? def.charges : 4;
+    }
+    return it;
   }
 
   class PalaceGameEngine {
@@ -77,20 +79,38 @@
 
     loadOrInit() {
       const saved = this.storage.load();
-      if (saved && Array.isArray(saved.board) && saved.board.length === Config.GRID_ROWS) {
+      if (saved && Array.isArray(saved.board) && saved.board.length === Config.GRID_ROWS && saved.version >= 2) {
         this.state = saved;
         if (!this.state.vault) this.state.vault = [];
         if (!this.state.vaultCapacity) this.state.vaultCapacity = Config.INITIAL_VAULT_CAPACITY;
         if (!this.state.discovered) this.state.discovered = {};
         if (!this.state.upgrades) this.state.upgrades = [];
-        if (!this.state.stats) this.state.stats = { merges: 0, orders: 0, spawns: 0, curtainsOpened: 0 };
+        if (!this.state.stats) this.state.stats = { merges: 0, orders: 0, spawns: 0, curtainsOpened: 0, chestsOpened: 0 };
         if (typeof this.state.bgmEnabled !== 'boolean') this.state.bgmEnabled = true;
         if (typeof this.state.voiceEnabled !== 'boolean') this.state.voiceEnabled = true;
         if (!this.state.bgmTrack) this.state.bgmTrack = 'suiyu';
+        if (typeof this.state.comboCount !== 'number') this.state.comboCount = 0;
+        if (typeof this.state.eventCursor !== 'number') this.state.eventCursor = 0;
         if (!this.state.orders || this.state.orders.length === 0) {
           this.state.orders = [];
           this._fillOrders();
         }
+        return;
+      }
+      // v1 旧存档平滑迁移到 v2（保留银玉与位份，或若无存档则全新开局）
+      if (saved && Array.isArray(saved.board) && saved.board.length === Config.GRID_ROWS) {
+        this.state = saved;
+        this.state.version = 2;
+        if (typeof this.state.comboCount !== 'number') this.state.comboCount = 0;
+        if (typeof this.state.eventCursor !== 'number') this.state.eventCursor = 0;
+        if (typeof this.state.bgmEnabled !== 'boolean') this.state.bgmEnabled = true;
+        if (typeof this.state.voiceEnabled !== 'boolean') this.state.voiceEnabled = true;
+        if (!this.state.bgmTrack) this.state.bgmTrack = 'suiyu';
+        if (!this.state.stats.chestsOpened) this.state.stats.chestsOpened = 0;
+        // 给老玩家免费赠送 1 个宝箱 + 1 支点金玉如意体验新玩法！
+        this._deliverItemToBoardOrVault(createItem('chest', 1, 'none'));
+        this._deliverItemToBoardOrVault(createItem('relic_upgrade', 1, 'none'));
+        this.save();
         return;
       }
       this.resetGame();
@@ -101,32 +121,39 @@
         Array.from({ length: Config.GRID_COLS }, () => null)
       );
 
-      // 四大宫廷产出宝器置于棋盘上方，开局即刻免费无限畅点！
+      // 顶部 4 大基础宫廷发射宝器（妆 / 膳 / 药 / 艺），免体力零冷却！
       board[0][1] = createItem('gen_makeup', 1, 'none');
       board[0][2] = createItem('gen_food', 1, 'none');
       board[0][4] = createItem('gen_herb', 1, 'none');
       board[0][5] = createItem('gen_art', 1, 'none');
 
-      // 还原《甄嬛传：归来》标志性的角落粉金秘宝帘（挂着金心锁的赏赐宝藏，在旁边合成即可揭帘！）
-      board[0][0] = createItem('silver', 2, 'curtain');
+      // 隐藏在粉金宫帘中的惊喜（第5类百花花盆 + 宝箱 + 银玉秘宝！相邻合成即揭帘）
+      board[0][0] = createItem('chest', 1, 'curtain');
       board[0][6] = createItem('jade', 2, 'curtain');
-      board[8][0] = createItem('silver', 3, 'curtain');
-      board[8][3] = createItem('jade', 2, 'curtain');
-      board[7][0] = createItem('makeup', 3, 'curtain');
-      board[7][6] = createItem('food', 3, 'curtain');
+      board[5][6] = createItem('gen_flower', 1, 'curtain'); // 解锁第5条【御苑百花】发射器！
+      board[7][0] = createItem('relic_scissors', 1, 'curtain');
+      board[8][0] = createItem('chest', 2, 'curtain'); // 2阶朱漆大宝匣！
+      board[8][3] = createItem('silver', 3, 'curtain');
 
-      // 半掀锦帘格（还原截图第5行第2列那种半掀帘效果！拖动相同物品即可合成揭开！）
-      board[4][1] = createItem('makeup', 1, 'none');
-      board[5][1] = createItem('makeup', 1, 'veil'); // 拖(4,1)到(5,1)瞬间合成2级玫瑰胭脂！
+      // 开局迎新福利：1个可直接开的1阶宝箱 + 1支点金玉如意奇宝！
+      board[2][0] = createItem('chest', 1, 'none');
+      board[2][6] = createItem('relic_upgrade', 1, 'none');
+
+      // 半掀锦帘格与开局可合对子（进游戏 3 秒内即可爽快合成！）
+      board[3][1] = createItem('makeup', 1, 'none');
+      board[4][1] = createItem('makeup', 1, 'veil');
       board[3][2] = createItem('makeup', 2, 'none');
-      board[4][3] = createItem('food', 1, 'none');
-      board[5][3] = createItem('food', 1, 'veil');
+
+      board[3][3] = createItem('food', 1, 'none');
+      board[4][3] = createItem('food', 1, 'veil');
       board[3][4] = createItem('food', 2, 'none');
+
       board[4][5] = createItem('herb', 1, 'none');
       board[5][5] = createItem('herb', 1, 'veil');
+
       board[6][2] = createItem('art', 1, 'none');
       board[6][3] = createItem('art', 1, 'none');
-      board[6][4] = createItem('silver', 2, 'none'); // 迎新银锭
+      board[6][4] = createItem('silver', 2, 'none');
 
       const discovered = {};
       for (let r = 0; r < Config.GRID_ROWS; r++) {
@@ -140,43 +167,47 @@
 
       const rankInfo = Config.getRankInfo(1);
       this.state = {
-        version: 1,
+        version: 2,
         rankLevel: 1,
         rankProgress: 0,
         rankGoal: rankInfo.goal,
         promotionReady: false,
         silver: 120,
         jade: 18,
+        comboCount: 0,
+        pendingEvent: null,
+        eventCursor: 0,
         board,
         vault: [],
         vaultCapacity: Config.INITIAL_VAULT_CAPACITY,
         orders: [],
         discovered,
         upgrades: [],
-        stats: { merges: 0, orders: 0, spawns: 0, curtainsOpened: 0 },
+        stats: { merges: 0, orders: 0, spawns: 0, curtainsOpened: 0, chestsOpened: 0 },
         soundEnabled: true,
         bgmEnabled: true,
         voiceEnabled: true,
         bgmTrack: 'suiyu',
       };
 
-      // 开局 3 组甄嬛传经典宫务订单（第一单很快即可完成！）
+      // 开局 3 组订单（含 1 组【御前急旨·必掉宝箱】！）
       this.state.orders = [
         {
           id: makeUid(),
           characterId: 'zhenhuan',
-          reqs: [
-            { chain: 'makeup', level: 3, count: 1 }, // 粉瓷妆刷筒（呼应截图桌案上的妆刷筒！）
-          ],
-          rewardSilver: 56,
+          isRoyal: true,
+          rewardChest: 1,
+          reqs: [{ chain: 'makeup', level: 3, count: 1 }],
+          rewardSilver: 58,
           rewardJade: 2,
         },
         {
           id: makeUid(),
           characterId: 'meizhuang',
+          isRoyal: false,
           reqs: [
-            { chain: 'food', level: 2, count: 1 }, // 枣泥山药糕
-            { chain: 'herb', level: 2, count: 1 }, // 凝露合欢花
+            { chain: 'food', level: 2, count: 1 },
+            { chain: 'herb', level: 2, count: 1 },
           ],
           rewardSilver: 72,
           rewardJade: 3,
@@ -184,9 +215,11 @@
         {
           id: makeUid(),
           characterId: 'huafei',
+          isRoyal: true,
+          rewardChest: 1,
           reqs: [
-            { chain: 'makeup', level: 4, count: 1 }, // 碧玉步摇
-            { chain: 'art', level: 2, count: 1 }, // 巧手剪纸小像
+            { chain: 'makeup', level: 4, count: 1 },
+            { chain: 'art', level: 2, count: 1 },
           ],
           rewardSilver: 118,
           rewardJade: 4,
@@ -230,6 +263,20 @@
       return empties[0];
     }
 
+    _deliverItemToBoardOrVault(item, nearR, nearC) {
+      this._markDiscovered(item.chain, item.level);
+      const empty = this.findNearestEmptyCell(nearR != null ? nearR : 4, nearC != null ? nearC : 3);
+      if (empty) {
+        this.state.board[empty.r][empty.c] = item;
+        return { where: 'board', at: empty, item };
+      }
+      if (this.state.vault.length < this.state.vaultCapacity) {
+        this.state.vault.push(item);
+        return { where: 'vault', item };
+      }
+      return { where: 'none' };
+    }
+
     _markDiscovered(chain, level) {
       const key = `${chain}_${level}`;
       if (!this.state.discovered[key]) {
@@ -243,9 +290,6 @@
       return false;
     }
 
-    /**
-     * 在相邻格子完成合成时，自动揭开紧闭的粉色宫廷锦帘 (curtain -> none)！
-     */
     _openAdjacentCurtains(r, c) {
       const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       const opened = [];
@@ -264,7 +308,7 @@
     }
 
     /**
-     * 点击宝器产出物品 — 零体力消耗，零冷却等待！
+     * 点击发射宝器产出棋子 — 零体力，零冷却！
      */
     spawnFromGenerator(r, c) {
       const item = this.getCell(r, c);
@@ -301,8 +345,73 @@
     }
 
     /**
-     * 收取纹银或翡翠玉佩
+     * 创新核心玩法：连续点击开启【宫廷宝箱】爆出宝器、银玉与奇宝神物！
      */
+    openChest(r, c) {
+      const item = this.getCell(r, c);
+      if (!item || item.lockState !== 'none') return { ok: false, reason: 'invalid' };
+      const chainDef = Config.CHAINS[item.chain];
+      if (!chainDef || !chainDef.isChest) return { ok: false, reason: 'not_chest' };
+
+      const target = this.findNearestEmptyCell(r, c);
+      if (!target) {
+        this.emit({ type: 'board_full' });
+        return { ok: false, reason: 'board_full' };
+      }
+
+      const def = Config.getItemDef(item.chain, item.level);
+      if (typeof item.charges !== 'number') item.charges = def ? def.charges : 4;
+
+      // 按宝箱品阶抽取丰厚奖励
+      const loot = this._rollChestLoot(item.level);
+      this.state.board[target.r][target.c] = loot;
+      this._markDiscovered(loot.chain, loot.level);
+
+      item.charges -= 1;
+      let exhausted = false;
+      if (item.charges <= 0) {
+        this.state.board[r][c] = null;
+        this.state.stats.chestsOpened += 1;
+        exhausted = true;
+      }
+
+      this.save();
+      this.emit({
+        type: 'chest_loot',
+        from: { r, c },
+        to: target,
+        chestLevel: item.level,
+        remaining: Math.max(0, item.charges),
+        exhausted,
+        item: loot,
+      });
+      return { ok: true, to: target, item: loot, exhausted };
+    }
+
+    _rollChestLoot(chestLevel) {
+      const genPool = ['gen_makeup', 'gen_food', 'gen_herb', 'gen_art', 'gen_flower'];
+      const relicPool = ['relic_upgrade', 'relic_copy', 'relic_scissors'];
+      const r = Math.random();
+
+      if (chestLevel >= 3) {
+        if (r < 0.34) return createItem(relicPool[Math.floor(Math.random() * relicPool.length)], 1, 'none');
+        if (r < 0.68) return createItem(genPool[Math.floor(Math.random() * genPool.length)], Math.random() < 0.35 ? 2 : 1, 'none');
+        if (r < 0.86) return createItem('jade', 2, 'none');
+        return createItem('silver', 3, 'none');
+      }
+      if (chestLevel === 2) {
+        if (r < 0.24) return createItem(relicPool[Math.floor(Math.random() * relicPool.length)], 1, 'none');
+        if (r < 0.56) return createItem(genPool[Math.floor(Math.random() * genPool.length)], 1, 'none');
+        if (r < 0.78) return createItem('jade', Math.random() < 0.4 ? 2 : 1, 'none');
+        return createItem('silver', 2, 'none');
+      }
+      // 1阶铜扣小木匣
+      if (r < 0.12) return createItem(relicPool[Math.floor(Math.random() * relicPool.length)], 1, 'none');
+      if (r < 0.42) return createItem(genPool[Math.floor(Math.random() * genPool.length)], 1, 'none');
+      if (r < 0.68) return createItem('silver', Math.random() < 0.5 ? 2 : 1, 'none');
+      return createItem('jade', 1, 'none');
+    }
+
     collectItem(r, c) {
       const item = this.getCell(r, c);
       if (!item || item.lockState !== 'none') return { ok: false, reason: 'invalid' };
@@ -335,7 +444,81 @@
     }
 
     /**
-     * 移动 / 合成 / 互换 / 收纳进紫檀百宝箱
+     * 处理 3 大清宫奇宝（玉如意升阶 / 乾坤锦囊复制 / 破帘金剪）
+     */
+    _applyRelic(src, fromR, fromC, dst, toR, toC) {
+      const srcDef = Config.CHAINS[src.chain];
+      if (!srcDef || !srcDef.isRelic) return null;
+
+      // 1. 破帘金剪：可剪开任意锦帘，或把 Lv.2+ 棋子一分为二
+      if (srcDef.relicAction === 'scissors') {
+        if (dst.lockState === 'curtain' || dst.lockState === 'veil') {
+          dst.lockState = 'none';
+          this.state.board[fromR][fromC] = null;
+          this.state.stats.curtainsOpened += 1;
+          this._markDiscovered(dst.chain, dst.level);
+          this.save();
+          this.emit({ type: 'relic_used', action: 'cut_curtain', at: { r: toR, c: toC }, item: dst });
+          return { ok: true, action: 'relic' };
+        }
+        if (dst.lockState === 'none' && dst.level >= 2) {
+          const dstChain = Config.CHAINS[dst.chain];
+          if (dstChain.isRelic) return null;
+          const empty = this.findNearestEmptyCell(toR, toC);
+          if (!empty) {
+            this.emit({ type: 'board_full' });
+            return { ok: false, reason: 'board_full' };
+          }
+          const half1 = createItem(dst.chain, dst.level - 1, 'none');
+          const half2 = createItem(dst.chain, dst.level - 1, 'none');
+          this.state.board[toR][toC] = half1;
+          this.state.board[empty.r][empty.c] = half2;
+          this.state.board[fromR][fromC] = null;
+          this.save();
+          this.emit({ type: 'relic_used', action: 'split', at: { r: toR, c: toC }, extra: empty, item: half1 });
+          return { ok: true, action: 'relic' };
+        }
+        return null;
+      }
+
+      if (dst.lockState !== 'none') return null;
+      const dstChain = Config.CHAINS[dst.chain];
+      if (!dstChain || dstChain.isRelic) return null;
+
+      // 2. 点金玉如意：直接升 1 阶（支持普通雅物、发射宝器、宝箱、银玉！）
+      if (srcDef.relicAction === 'upgrade') {
+        const maxL = Config.getMaxLevel(dst.chain);
+        if (dst.level >= maxL) return null;
+        const upgraded = createItem(dst.chain, dst.level + 1, 'none');
+        this.state.board[toR][toC] = upgraded;
+        this.state.board[fromR][fromC] = null;
+        this._markDiscovered(upgraded.chain, upgraded.level);
+        this.save();
+        this.emit({ type: 'relic_used', action: 'upgrade', at: { r: toR, c: toC }, item: upgraded });
+        return { ok: true, action: 'relic' };
+      }
+
+      // 3. 乾坤锦囊：凭空复制出一件一模一样的棋子（非发射器）
+      if (srcDef.relicAction === 'copy') {
+        if (dstChain.isGenerator) return null;
+        const empty = this.findNearestEmptyCell(toR, toC);
+        if (!empty) {
+          this.emit({ type: 'board_full' });
+          return { ok: false, reason: 'board_full' };
+        }
+        const copy = createItem(dst.chain, dst.level, 'none');
+        this.state.board[empty.r][empty.c] = copy;
+        this.state.board[fromR][fromC] = null;
+        this.save();
+        this.emit({ type: 'relic_used', action: 'copy', at: empty, item: copy });
+        return { ok: true, action: 'relic' };
+      }
+
+      return null;
+    }
+
+    /**
+     * 移动 / 合成 / 奇宝交互 / 互换 / 收纳进紫檀百宝箱
      */
     moveOrMerge(fromR, fromC, toR, toC) {
       if (fromR === toR && fromC === toC) return { ok: false, reason: 'same_cell' };
@@ -352,7 +535,6 @@
 
       const dst = this.getCell(toR, toC);
 
-      // 移入空格
       if (!dst) {
         this.state.board[toR][toC] = src;
         this.state.board[fromR][fromC] = null;
@@ -361,12 +543,15 @@
         return { ok: true, action: 'move' };
       }
 
-      // 紧闭锦帘不能直接拖放合成（需在相邻格合成来揭帘）
+      // 优先检查奇宝道具作用！
+      const relicRes = this._applyRelic(src, fromR, fromC, dst, toR, toC);
+      if (relicRes) return relicRes;
+
       if (dst.lockState === 'curtain') {
         return { ok: false, reason: 'target_curtain' };
       }
 
-      // 检查是否可合成（支持与半掀锦帘格 'veil' 合成并揭帘！）
+      // 合成检查（含同阶宝箱合高阶大宝箱！）
       const maxLevel = Config.getMaxLevel(src.chain);
       if (dst.chain === src.chain && dst.level === src.level && src.level < maxLevel) {
         const wasVeil = dst.lockState === 'veil';
@@ -379,19 +564,28 @@
         const isNew = this._markDiscovered(merged.chain, merged.level);
         const openedCurtains = this._openAdjacentCurtains(toR, toC);
 
-        // 高阶雅物合成额外掉落纹银或玉佩！
+        // 盛宠连击计数：满 8 连合自动掉落 1 个免费宝箱！
+        this.state.comboCount = (this.state.comboCount || 0) + 1;
+        let comboReward = null;
+        if (this.state.comboCount >= Config.COMBO_GOAL) {
+          this.state.comboCount = 0;
+          const giftChest = createItem('chest', 1, 'none');
+          comboReward = this._deliverItemToBoardOrVault(giftChest, toR, toC);
+        }
+
+        // 高阶合成额外掉落纹银或翡翠佩
         let bonusDrop = null;
         const chainDef = Config.CHAINS[merged.chain];
-        if (!chainDef.isGenerator && !chainDef.isCollectible && merged.level >= 4) {
+        if (!chainDef.isGenerator && !chainDef.isCollectible && !chainDef.isChest && merged.level >= 4) {
           const emptyNear = this.findNearestEmptyCell(toR, toC);
           if (emptyNear) {
             const roll = Math.random();
-            if (merged.level >= 6 && roll < 0.15) {
+            if (merged.level >= 6 && roll < 0.18) {
               const bItem = createItem('jade', 1, 'none');
               this.state.board[emptyNear.r][emptyNear.c] = bItem;
               this._markDiscovered('jade', 1);
               bonusDrop = { at: emptyNear, item: bItem };
-            } else if (roll < 0.30) {
+            } else if (roll < 0.34) {
               const bItem = createItem('silver', 1, 'none');
               this.state.board[emptyNear.r][emptyNear.c] = bItem;
               this._markDiscovered('silver', 1);
@@ -410,15 +604,17 @@
           openedCurtains,
           isNew,
           bonusDrop,
+          comboCount: this.state.comboCount,
+          comboReward,
         });
-        return { ok: true, action: 'merge', item: merged, unlocked: wasVeil, openedCurtains, bonusDrop };
+        return { ok: true, action: 'merge', item: merged };
       }
 
       if (dst.lockState !== 'none') {
         return { ok: false, reason: 'target_locked' };
       }
 
-      // 两个开放物品互换位置
+      // 开放物品互换位置
       this.state.board[toR][toC] = src;
       this.state.board[fromR][fromC] = dst;
       this.save();
@@ -459,9 +655,7 @@
     }
 
     expandVault() {
-      if (this.state.vaultCapacity >= Config.MAX_VAULT_CAPACITY) {
-        return { ok: false, reason: 'max_capacity' };
-      }
+      if (this.state.vaultCapacity >= Config.MAX_VAULT_CAPACITY) return { ok: false, reason: 'max_capacity' };
       const cost = this.getNextVaultSlotCost();
       if (this.state.silver < cost) return { ok: false, reason: 'insufficient_silver', cost };
       this.state.silver -= cost;
@@ -574,13 +768,27 @@
 
       const gainedSilver = Math.round(order.rewardSilver * silverMult);
       const gainedJade = order.rewardJade;
-
       this.state.silver += gainedSilver;
       this.state.jade += gainedJade;
       this.state.stats.orders += 1;
       this.state.rankProgress += 1;
       if (this.state.rankProgress >= this.state.rankGoal) {
         this.state.promotionReady = true;
+      }
+
+      // 若是【御前急旨】订单，必定赏赐一个宝箱！
+      let chestDelivered = null;
+      if (order.rewardChest) {
+        chestDelivered = this._deliverItemToBoardOrVault(createItem('chest', order.rewardChest, 'none'), 2, 3);
+      }
+
+      // 每完成 3 笔宫务，触发一次《甄嬛传》后宫奇遇事件！
+      let triggeredEvent = null;
+      if (!this.state.pendingEvent && this.state.stats.orders % Config.EVENT_EVERY_ORDERS === 0) {
+        const evDef = Config.PALACE_EVENTS[this.state.eventCursor % Config.PALACE_EVENTS.length];
+        this.state.eventCursor += 1;
+        this.state.pendingEvent = evDef.id;
+        triggeredEvent = evDef;
       }
 
       this.state.orders.splice(idx, 1);
@@ -593,19 +801,43 @@
         order,
         gainedSilver,
         gainedJade,
+        chestDelivered,
+        triggeredEvent,
         promotionReady: this.state.promotionReady,
       });
-      return { ok: true, gainedSilver, gainedJade, promotionReady: this.state.promotionReady };
+      return { ok: true, gainedSilver, gainedJade, chestDelivered, triggeredEvent };
     }
 
     /**
-     * 奉旨晋升位份！领取圣旨赏赐（纹银 + 玉佩 + 宝器礼盒）
+     * 处理《甄嬛传》后宫奇遇抉择并派发奖励
      */
+    resolveEventChoice(choiceIdx) {
+      if (!this.state.pendingEvent) return { ok: false, reason: 'no_event' };
+      const evDef = Config.PALACE_EVENTS.find((e) => e.id === this.state.pendingEvent);
+      if (!evDef || !evDef.choices[choiceIdx]) return { ok: false, reason: 'invalid_choice' };
+
+      const choice = evDef.choices[choiceIdx];
+      if (choice.silver) this.state.silver += choice.silver;
+      if (choice.jade) this.state.jade += choice.jade;
+
+      const delivered = [];
+      if (Array.isArray(choice.rewards)) {
+        for (const r of choice.rewards) {
+          delivered.push(this._deliverItemToBoardOrVault(createItem(r.chain, r.level, 'none'), 3, 3));
+        }
+      }
+
+      this.state.pendingEvent = null;
+      this.save();
+      this.emit({ type: 'event_resolved', event: evDef, choice, delivered });
+      return { ok: true, choice, delivered };
+    }
+
     claimPromotion() {
       if (!this.state.promotionReady && this.state.rankProgress < this.state.rankGoal) {
         return { ok: false, reason: 'not_ready' };
       }
-      const bonusSilver = 90 + this.state.rankLevel * 30;
+      const bonusSilver = 95 + this.state.rankLevel * 30;
       const bonusJade = 6 + Math.min(12, this.state.rankLevel);
       this.state.silver += bonusSilver;
       this.state.jade += bonusJade;
@@ -615,20 +847,12 @@
       this.state.rankGoal = nextRank.goal;
       this.state.promotionReady = false;
 
-      const genChains = ['gen_makeup', 'gen_food', 'gen_herb', 'gen_art'];
+      // 晋升必赏：1个2阶描金朱漆宝匣 + 1个随机宝器！
+      const genChains = ['gen_makeup', 'gen_food', 'gen_herb', 'gen_art', 'gen_flower'];
       const giftChain = genChains[(this.state.rankLevel - 2) % genChains.length];
-      const giftItem = createItem(giftChain, 1, 'none');
-      const empty = this.findNearestEmptyCell(1, 3);
-      let deliveredTo = 'board';
-      if (empty) {
-        this.state.board[empty.r][empty.c] = giftItem;
-      } else if (this.state.vault.length < this.state.vaultCapacity) {
-        this.state.vault.push(giftItem);
-        deliveredTo = 'vault';
-      } else {
-        this.state.jade += 10;
-        deliveredTo = 'jade';
-      }
+      const giftGen = createItem(giftChain, 1, 'none');
+      this._deliverItemToBoardOrVault(giftGen, 1, 3);
+      this._deliverItemToBoardOrVault(createItem('chest', 2, 'none'), 2, 3);
 
       this.save();
       this.emit({
@@ -637,8 +861,7 @@
         rankTitle: nextRank.title,
         bonusSilver,
         bonusJade,
-        giftItem: deliveredTo !== 'jade' ? giftItem : null,
-        deliveredTo,
+        giftItem: giftGen,
       });
       return { ok: true, rankTitle: nextRank.title, bonusSilver, bonusJade };
     }
@@ -646,32 +869,20 @@
     buyShopOffer(offerId) {
       const offer = Config.SHOP_OFFERS.find((o) => o.id === offerId);
       if (!offer) return { ok: false, reason: 'not_found' };
-      if (offer.currency === 'silver' && this.state.silver < offer.price) {
-        return { ok: false, reason: 'insufficient_silver' };
-      }
-      if (offer.currency === 'jade' && this.state.jade < offer.price) {
-        return { ok: false, reason: 'insufficient_jade' };
-      }
+      if (offer.currency === 'silver' && this.state.silver < offer.price) return { ok: false, reason: 'insufficient_silver' };
+      if (offer.currency === 'jade' && this.state.jade < offer.price) return { ok: false, reason: 'insufficient_jade' };
+
       const target = this.findNearestEmptyCell(4, 3);
-      if (!target && this.state.vault.length >= this.state.vaultCapacity) {
-        return { ok: false, reason: 'no_space' };
-      }
+      if (!target && this.state.vault.length >= this.state.vaultCapacity) return { ok: false, reason: 'no_space' };
 
       if (offer.currency === 'silver') this.state.silver -= offer.price;
       else this.state.jade -= offer.price;
 
       const item = createItem(offer.chain, offer.level, 'none');
-      this._markDiscovered(item.chain, item.level);
-      let where = 'board';
-      if (target) this.state.board[target.r][target.c] = item;
-      else {
-        this.state.vault.push(item);
-        where = 'vault';
-      }
-
+      const res = this._deliverItemToBoardOrVault(item, 4, 3);
       this.save();
-      this.emit({ type: 'shop_buy', offer, item, where, target });
-      return { ok: true, item, where, target };
+      this.emit({ type: 'shop_buy', offer, item, where: res.where, target: res.at });
+      return { ok: true, item, where: res.where };
     }
 
     buyPalaceUpgrade(upgradeId) {
@@ -680,24 +891,14 @@
       if (!up) return { ok: false, reason: 'not_found' };
       if (this.state.silver < up.cost) return { ok: false, reason: 'insufficient_silver' };
 
-      if (up.reward && up.reward.item) {
-        const empty = this.findNearestEmptyCell(1, 3);
-        if (!empty && this.state.vault.length >= this.state.vaultCapacity) {
-          return { ok: false, reason: 'no_space' };
-        }
-      }
-
       this.state.silver -= up.cost;
       this.state.upgrades.push(upgradeId);
 
       if (up.reward) {
         if (up.reward.jade) this.state.jade += up.reward.jade;
-        if (up.reward.item) {
-          const item = createItem(up.reward.item.chain, up.reward.item.level, 'none');
-          this._markDiscovered(item.chain, item.level);
-          const empty = this.findNearestEmptyCell(1, 3);
-          if (empty) this.state.board[empty.r][empty.c] = item;
-          else this.state.vault.push(item);
+        const rewardItems = up.reward.items || (up.reward.item ? [up.reward.item] : []);
+        for (const ri of rewardItems) {
+          this._deliverItemToBoardOrVault(createItem(ri.chain, ri.level, 'none'), 2, 3);
         }
       }
 
@@ -726,16 +927,11 @@
         }
       }
 
-      // 优先提示能解开半掀锦帘的配对！
       for (const k of Object.keys(openByKey)) {
-        if (veilByKey[k] && veilByKey[k].length > 0) {
-          return [openByKey[k][0], veilByKey[k][0]];
-        }
+        if (veilByKey[k] && veilByKey[k].length > 0) return [openByKey[k][0], veilByKey[k][0]];
       }
       for (const k of Object.keys(openByKey)) {
-        if (openByKey[k].length >= 2) {
-          return [openByKey[k][0], openByKey[k][1]];
-        }
+        if (openByKey[k].length >= 2) return [openByKey[k][0], openByKey[k][1]];
       }
       return null;
     }
@@ -760,6 +956,7 @@
         gen_food: 'food',
         gen_herb: 'herb',
         gen_art: 'art',
+        gen_flower: 'flower',
       };
       for (const [gen, ch] of Object.entries(genMap)) {
         if (this.countGeneratorsOfChain(gen) > 0) ownedChains.push(ch);
@@ -794,12 +991,16 @@
 
         let score = 0;
         for (const req of reqs) score += Math.pow(2, req.level - 1) * 16;
-        const rewardSilver = Math.max(36, Math.round(score * (0.9 + Math.random() * 0.25)));
-        const rewardJade = Math.max(1, Math.min(9, Math.floor(score / 65) + 1));
+        const rewardSilver = Math.max(38, Math.round(score * (0.9 + Math.random() * 0.25)));
+        const rewardJade = Math.max(1, Math.min(9, Math.floor(score / 62) + 1));
 
+        // 40% 概率刷出【御前急旨·必掉宝箱】！
+        const isRoyal = Math.random() < 0.42;
         this.state.orders.push({
           id: makeUid(),
           characterId: ch.id,
+          isRoyal,
+          rewardChest: isRoyal ? (score >= 160 ? 2 : 1) : 0,
           reqs,
           rewardSilver,
           rewardJade,
